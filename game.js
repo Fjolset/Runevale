@@ -91,17 +91,17 @@ async function play(k){
  }finally{busy=false;draw()}
 }
 function result(){
- const t=s.result,key=relics[t.id-16];
+ const t=s.result,key=plansByFoe[t.id];
  const reward=t.plan?itemArt(key,'prize')+'Blueprint discovered · '+nameOf(key):t.won&&key&&!s.plans[key]?'<br>'+nameOf(key)+' blueprint · '+s.kills[t.id]+'/3 wins':'';
  pop((t.trial?trialNames[t.trial]+' · ':'')+(t.won?'Victory!':'Defeated'),monsters[t.id][0]+(t.won?' defeated.<br>+'+t.gold+' gold · +'+t.xp+' XP'+(t.dust?' · +'+t.dust+' dust':'')+(t.levels?'<br>Level up! Assign points in Hero.':'')+(!s.owned.length?'<br>Spend 8 gold on a blade, vest or Spark.':''):' won this duel. Rest and try again.')+(t.study?'<br>'+nameOf(t.study)+' · New lesson available at the Arcanist':'')+(t.marks?'<br>+'+t.marks+' '+nameOf(s.gear.class)+' mastery'+(t.talent?' · Talent point earned!':''):'')+reward,
  (t.trial?button('Bell Trials','town();trialMenu()',0,'Change difficulty'):'')+
  (t.study?button('Visit Arcanist','visitLesson()',5):'')+
  (t.seal?button('Continue story','town();chronicle()',3,'Claim chapter reward'):'')+
  (t.talent?button('Train talent','town();openTraining()',0):'')+
- (t.plan?button('Visit Blacksmith','visitPlan()',6,'Craft for '+wares[key][2]+'g'):'')+button('Return to town','town()',8,'',false,true)+button(t.won?'Battle again':'Retry',t.won?"go('normal')":"go('retry')",4)+(t.tower&&t.won?button('Next floor',"go('tower')",0):''),'The town bell')
+ (t.plan?button(offerFor(key)===3?'Visit Guild':'Visit Blacksmith','visitPlan()',6,'Buy for '+wares[key][2]+'g'):'')+button('Return to town','town()',8,'',false,true)+button(t.won?'Battle again':'Retry',t.won?"go('normal')":"go('retry')",4)+(t.tower&&t.won?button('Next floor',"go('tower')",0):''),'The town bell')
 }
 function visitLesson(){const k=s.result.study;town();spellSchool(k)}
-function visitPlan(){const key=s.result.plan;town();openArmory(5,key)}
+function visitPlan(){const key=s.result.plan;town();openArmory(offerFor(key),key)}
 function town(){s.home=true;s.result=null;refresh()}
 box.oncancel=e=>{if(s.result){e.preventDefault();town()}}
 const shops=['Blacksmith','Arcanist','Tavern','Guild Hall'];
@@ -114,31 +114,31 @@ function openAttributes(){
 }
 const resetCost=()=>s.level<20?0:2*(8+Math.floor(s.level/2));
 function portraitOf(id){
- const row=Math.floor(id%16/4),y=id>=16?row*100/3:[0,32.6,65.8,100][row];
- return `<span class="sprite" style="${id>=16?'background-image:url(wild.webp);':''}background-position:${id%4*100/3}% ${y}%"></span>`
+ const row=Math.floor(id%16/4),y=id>=32?[0,32.2,62.6,95.3][row]:id>=16?row*100/3:[0,32.6,65.8,100][row];
+ return `<span class="sprite" style="${id>=32?'background-image:url(hunters.webp);clip-path:inset(1% 1.4% '+[1,3.8,3,0][row]+'% 1.4%);':id>=16?'background-image:url(wild.webp);':''}background-position:${id%4*100/3}% ${y}%"></span>`
 }
 function journal(mode=0){
  const ids=eligible(s);
  const cards=monsters.map(([name,,wins],id)=>{
-  const key=relics[id-16],ready=ids.includes(id);
-  if(mode===1&&!key||mode===2&&!legends.includes(id))return '';
+  const key=plansByFoe[id],ready=ids.includes(id);
+  if(mode===1&&!key||mode===2&&!legends.includes(id)||mode===3&&id<32)return '';
   const label=s.pin===id?'Hunting':key&&s.plans[key]?'Plan found':ready?(s.kills[id]||0)+' wins':wins+' wins needed';
   return `<button class="tile" aria-pressed="${s.pin===id}" onclick="huntInfo(${id},${mode})"><div class="sample">${portraitOf(id)}</div><span>${name}</span><b>${label}</b></button>`
  }).join('');
  pop('Journal','','');
  box.classList.add('armory');
  box.innerHTML=`<div class="cap">${itemArt('book')}<h2>Bestiary</h2><b>${Object.keys(s.kills).length} / ${monsters.length}</b><button aria-label="Close" onclick="closeBox()">×</button></div>
- <div class="tabs">${['All foes','Blueprints','Bosses'].map((n,i)=>`<button aria-pressed="${mode===i}" onclick="journal(${i})">${n}</button>`).join('')}</div>
+ <div class="tabs">${['All foes','Blueprints','Bosses','New hunts'].map((n,i)=>`<button aria-pressed="${mode===i}" onclick="journal(${i})">${n}</button>`).join('')}</div>
  <div class="tiles bestiary">${cards}</div><div class="foot"><button onclick="openArmory(5)">Relics</button><button onclick="closeBox()">Town</button></div>`;
 }
 function huntInfo(id,mode=1){
- const [name,,wins,moves,tip]=monsters[id],key=relics[id-16],kills=s.kills[id]||0;
+ const [name,,wins,moves,tip]=monsters[id],key=plansByFoe[id],kills=s.kills[id]||0;
  const locked=!eligible(s).includes(id),active=s.pin===id;
  const reason=locked&&!s.owned.length?'Buy gear or magic first':locked?'Requires '+wins+' total wins':!key&&kills<5?'Defeat this foe 5 times':'';
  const plan=key?itemArt(key,'prize')+'<b>'+nameOf(key)+'</b> · '+wares[key][3]+'<br>'+(s.plans[key]?'Blueprint found':'35% per win · guaranteed on win 3'):'';
  pop(name,'<span class="sample">'+portraitOf(id)+'</span>'+moves.split('|').map(m=>m.split(':')[0]).join(' → ')+'<br>'+(tip||'')+plan,
  button(active?'Stop hunting':reason||'Hunt with Battle','trackFoe('+id+')',4,active?'':reason?'':'Raises encounter chance from town',!!reason&&!active,true)+
- (key?button('View relic',"openArmory(5,'"+key+"')",6):'')+button('Journal','journal('+mode+')',3)+back(),kills+' wins')
+ (key?button('View '+slotNames[wares[key][1]],"openArmory("+offerFor(key)+",'"+key+"')",6):'')+button('Journal','journal('+mode+')',3)+back(),kills+' wins')
 }
 function trackFoe(id){
  s.pin=s.pin===id?null:id;s.pity=0;refresh()
@@ -215,17 +215,20 @@ function tasks(){return [
  ...legends.slice(0,4).map((id,i)=>['Defeat '+monsters[id][0],s.kills[id]||0,1,25*(i+1)]),
  ['Tower climber',s.floor,5,80],['Master hunter',Object.keys(s.kills).length,16,150],
  ['Hundredfold',s.wins,100,250],
- ...legends.slice(4).map((id,i)=>['Defeat '+monsters[id][0],s.kills[id]||0,1,125+25*i]),
+ ...legends.slice(4,8).map((id,i)=>['Defeat '+monsters[id][0],s.kills[id]||0,1,125+25*i]),
  ['Apprentice smith',Object.keys(s.plans).length,1,20],
  ['Relic collector',relics.filter(k=>s.owned.includes(k)).length,8,200],
- ['Full bestiary',Object.keys(s.kills).length,monsters.length,500],
+ ['Veteran hunter',Object.keys(s.kills).length,32,500],
  ['First lesson',Object.keys(s.lessons).length,1,15],
  ['Apprentice',Math.max(0,...Object.values(s.marks)),10,40],
  ['Master of one',Math.max(0,...Object.values(s.marks)),300,600],
  ['Five disciplines',Object.values(s.marks).filter(x=>x>=50).length,5,500],
  ['Second circle',Object.keys(s.paths).length,1,25],
  ['Grand arcanist',Object.values(s.paths).filter(n=>n>=2).length,6,400],
- ...trialNames.slice(1).map((name,i)=>[name+' champion',s.trials[i+1],10,100*(i+1)])]}
+ ...trialNames.slice(1).map((name,i)=>[name+' champion',s.trials[i+1],10,100*(i+1)]),
+ ...legends.slice(8,12).map((id,i)=>['Defeat '+monsters[id][0],s.kills[id]||0,1,225+25*i]),
+ ['Trophy cabinet',Object.keys(trophies).filter(k=>s.owned.includes(k)).length,8,325],
+ ['Full bestiary',Object.keys(s.kills).length,48,750]]}
 function quests(){
  pop('Noticeboard','Each bounty pays once. Ring the bell with Battle to find your targets.',
  button('The Three Seals','chronicle()',3,s.chapter+' / 7 chapters')+button('Bell Trials','trialMenu()',0,s.wins<25?'Opens at 25 wins':'Difficulty · '+trialNames[s.trial])+button('Endless Tower',"go('tower')",8,s.wins<10?'Unlock at 10 wins':!s.owned.length?'Buy gear or magic first':'Enter floor '+(s.floor+1),s.wins<10||!s.owned.length)+tasks().map(([n,a,b,g],i)=>button(n,'claim('+i+')',1,s.claims.includes(i)?'Claimed':Math.min(a,b)+' / '+b+' · '+(a>=b?'Claim ':'')+g+'g',s.claims.includes(i)||a<b)).join('')+back(),'Runevale')

@@ -33,9 +33,25 @@ const monsters=[
  ['Pyreheart',125,28,'Ash:10|Firestorm:40|Rekindle:0','Rekindle restores 15 HP. Ice hits twice as hard.'],
  ['Aurum Rex',142,33,'Roar:0|Pounce:42|Rend:14','Brace against Pounce to reflect 18.'],
  ['The Tollkeeper',169,42,'Tithe:14|Reap:38|Gather:0|Last bell:46','Tithe heals for damage dealt.'],
- ['Tempest Wyrm',210,55,'Gather:0|Lightning:44|Claw:16|Thunder:50|Exhausted:0','Exhausted doubles damage. Brace against Thunder to reflect 20.']
+ ['Tempest Wyrm',210,55,'Gather:0|Lightning:44|Claw:16|Thunder:50|Exhausted:0','Exhausted doubles damage. Brace against Thunder to reflect 20.'],
+ ['Bamboo Biter',30,2,'Snap:5|Sprout:0|Root slap:16','Sprout heals 5 HP. Fire prevents it.'],
+ ['Captain Ink',44,5,'Broadside:19|Ink cloud:0|Cutlass:7','Ink cloud halves physical hits. Magic cuts through.'],
+ ['Hive Lancer',55,8,'Buzz:0|Dive sting:25|Jab:7','Brace on Dive sting to reflect 12 damage.'],
+ ['Moon Jelly',62,11,'Moon tide:9|Glow:0|Pulse:27','Glow restores 4 of your MP when you Brace.'],
+ ['Reefjaw',83,15,'Fins:9|Blood scent:0|Feast:31','Feast hits 12 harder if you start below half HP.'],
+ ['Volt Golem',102,19,'Charge core:0|Bolt fist:32|Grounded:6','Static Brand deals triple damage on Charge core.'],
+ ['Scarlet Guard',119,24,'Parry:5|Rush:36|Rally:0','Parry halves physical hits. Rally takes double damage.'],
+ ['Night Howler',144,31,'Starlight:0|Meteor bite:40|Dusk:14|Howl:0','Meteor bite drains 4 MP unless you Brace.'],
+ ['Briar Maw',56,7,'Coil:5|Bloom:0|Snap shut:24','Bloom restores 10 HP unless you deal direct damage.'],
+ ['Kiln Bull',90,16,'Stamp:10|Heat up:0|Stampede:34','Needle Ice deals double damage. Brace on Stampede to reflect 16.'],
+ ['Rime Roller',126,26,'Curl:4|Roll:32|Unfurl:0|Shiver:12','Curl reduces direct damage by 75%. Unfurl takes double.'],
+ ['Brass Minute',154,38,'Tick:8|Tock:14|Midnight:45|Rewind gears:0','Brace at Midnight to stop the next 25 HP repair.'],
+ ['Queen Vespra',167,30,'Royal sting:42|Hive call:0|Swarm:16|Honeycomb:0','Hive call takes double damage. Honeycomb restores 18 HP unless burned.'],
+ ['Citadel Tortoise',225,45,'Bastion:8|Siege wave:48|Low tide:0|Slam:17','Bastion blocks 75% of direct damage. Brace on Siege wave to reflect 30.'],
+ ['Ninefold Ember',264,65,'Foxfire:17|Mirage:0|Tail sweep:54|Ash veil:0','Mirage dodges physical hits. Ash veil dodges magic. Ice deals double.'],
+ ['The Star Reader',320,90,'Read fate:0|Starfall:58|Quill:18|Eclipse bell:64|Blank page:0','Brace on Starfall to reflect 32. Blank page takes triple damage.']
 ];
-const legends=[8,9,10,15,28,29,30,31];
+const legends=[8,9,10,15,28,29,30,31,44,45,46,47];
 const wares={
  blade:['Bent Practice Blade','hand',8,'10 base damage',10],
  vest:['Patchwork Vest','body',8,'11 armor',11,1],
@@ -87,8 +103,29 @@ const designs=[
  ['Tempest Eye',225,'Every third turn doubles damage from strikes or spells']
 ];
 designs.forEach(([name,price,text],i)=>{wares[relics[i]]=[name,'relic',price,text]});
+const trophies={
+ cane:['Amber Shoot','hand',24,'11 power · +4 Focus · restore 2 MP on a strike',11],
+ saber:['Corsair Silver','hand',50,'15 power · +12% critical chance',15],
+ comb:['Honeybreaker','hand',75,'18 power · +10 on strikes after Brace',18],
+ crescent:['Lunar Crook','hand',105,'12 power · +13 Focus · +4 MP with magic',12],
+ coral:['Tidefork','hand',135,'23 power · +14 on strikes against heavy moves',23],
+ mallet:['Storm Anvil','hand',180,'27 power · +18 Static Brand damage',27],
+ hook:['Scarlet Hook','hand',220,'28 power · heal 8 HP on strikes below half HP',28],
+ astral:['Skycleaver','hand',380,'35 power · +25 on every third turn when striking',35],
+ leaf:['Briar Buckler','guard',42,'4 block · Brace restores 3 HP',4],
+ flare:['Kiln Disc','guard',112,'6 block · Brace reflects 9 damage',6],
+ glacier:['Rimewall','guard',165,'9 block · +16 maximum HP',9],
+ clock:['Midnight Dial','guard',250,'8 block · halve incoming damage every fourth turn',8],
+ bee:['Honeydrop','pet',175,'+10% critical chance · heal 5 HP on critical hits'],
+ turtle:['Little Keep','pet',255,'+30 maximum HP · +12 armor'],
+ fox:['Cinder Kit','pet',335,'+12 fire damage · +8 power after casting a damaging spell'],
+ owl:['Pale Quill','pet',440,'+14 Focus · recover 3 MP on even turns']
+};
+Object.assign(wares,trophies);
+const plansByFoe=[...Array(16).fill(null),...relics,...Object.keys(trophies)];
+const planNeeded=(s,k)=>plansByFoe.includes(k)&&!s.plans?.[k];
 function unlockPlan(s,id){
- const key=relics[id-16];if(!key||s.plans[key])return;
+ const key=plansByFoe[id];if(!key||s.plans[key])return;
  if(s.kills[id]>=3||roll(s,100)<35){s.plans[key]=true;s.result.plan=key}
 }
 // Each column has four tiers. Ranks are saved per license, not per hero level.
@@ -259,17 +296,17 @@ function roll(s,n){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return Math
 function stats(s){
  const {relic:t,hand:h,body:b,guard:g,pet:p,class:c}=s.gear,[str,agi,foc,vit]=s.stats,l=s.level;
  const magic=s.owned.some(k=>wares[k][1]==='spell');
- return {hp:40+bonus(s,'hp')+(t==="heart"?24:t==="skull"?-12:0)+4*(l-1)+3*vit+(b==='dusk'?18:0)+(p==='moss'?20:0),
- mp:magic?12+bonus(s,'mp')+(t==="shell"?8:0)+Math.floor(foc/2)+(c==='mage'?6:0):0,
+ return {hp:40+bonus(s,'hp')+(g==='glacier'?16:0)+(p==='turtle'?30:0)+(t==="heart"?24:t==="skull"?-12:0)+4*(l-1)+3*vit+(b==='dusk'?18:0)+(p==='moss'?20:0),
+ mp:magic?12+bonus(s,'mp')+(h==='crescent'?4:0)+(t==="shell"?8:0)+Math.floor(foc/2)+(c==='mage'?6:0):0,
  hit:Math.round(bonus(s,'hit')+(p?bonus(s,'pet'):0)+(h?wares[h][4]:6+Math.floor((l-1)/4))+(t==='claw'?4:0)+.6*str+(c==='warrior'?6:0)+(p==='lynx'?5:0)+(s.rank[h]||0)*2),
- armor:bonus(s,'armor')+(t==="frost"?10:0)+(wares[b]?.[4]||0)+(s.rank[b]||0)*6,block:bonus(s,'block')+(t==="frost"?7:0)+(wares[g]?.[4]||0),
- focus:foc+bonus(s,'focus')+(t==="skull"?20:0)+(h==='wand'?4:0)+(b==='storm'?8:0)+(c==='mage'?10:0),
- crit:Math.min(65,bonus(s,'crit')+(t==="feather"?15:0)+agi*.2+(c==='ranger'?25:0))};
+ armor:bonus(s,'armor')+(p==='turtle'?12:0)+(t==="frost"?10:0)+(wares[b]?.[4]||0)+(s.rank[b]||0)*6,block:bonus(s,'block')+(t==="frost"?7:0)+(wares[g]?.[4]||0),
+ focus:foc+bonus(s,'focus')+(h==='crescent'?13:h==='cane'?4:0)+(p==='owl'?14:0)+(t==="skull"?20:0)+(h==='wand'?4:0)+(b==='storm'?8:0)+(c==='mage'?10:0),
+ crit:Math.min(65,bonus(s,'crit')+(h==='saber'?12:0)+(p==='bee'?10:0)+(t==="feather"?15:0)+agi*.2+(c==='ranger'?25:0))};
 }
 const need=s=>10*(s.level+3),points=s=>3*(s.level-1)-s.stats.reduce((a,b)=>a+b,0);
 function buy(s,k){
  const w=wares[k];if(!w||s.run||s.gold<w[2]||s.owned.includes(k)||s.level<({class:5,pet:10}[w[1]]||1))return false;
- if(w[1]==='relic'&&!s.plans?.[k])return false;
+ if(planNeeded(s,k))return false;
  s.gold-=w[2];
  if(w[1]==='bag')s.bag[k]=(s.bag[k]||0)+1;
  else{s.owned.push(k);if(w[1]!=='spell')s.gear[w[1]]=k}
@@ -302,8 +339,9 @@ function intent(s,brace=false,chill=false){
  const r=s.run,a=stats(s),moves=monsters[r.id][3].split('|');
  const cycle=r.story&&r.id===10&&r.cracks<2?(r.heat>=3?2:(r.turn-1)%2):(r.turn-1)%moves.length;
  const [name,value]=moves[cycle].split(':');
- const heavy=+value>=12,raw=+value?+value+(r.trial?4*r.embers+4*r.trial:0)+(r.echo?6:0)+Math.floor(r.scale*.62+r.tower*.9):0;
+ const heavy=+value>=12,raw=+value?+value+(name==='Feast'&&r.h<a.hp/2?12:0)+(r.trial?4*r.embers+4*r.trial:0)+(r.echo?6:0)+Math.floor(r.scale*.62+r.tower*.9):0;
  let hit=Math.round(raw*(40+4*s.level)/(40+4*s.level+a.armor*(r.trial>=2?.5:1))*(brace?.25:1)*(chill?(s.paths.ice===2?.5:.8):1));
+ if(s.gear.guard==='clock'&&r.turn%4===0)hit=Math.ceil(hit/2);
  return {name,heavy,hit:Math.max(0,hit-(brace&&!(r.trial>=2)?a.block:0))};
 }
 function action(s,k){
@@ -324,7 +362,12 @@ function action(s,k){
   if(c==='paladin')heal=18;
  }else if(k==='hit'){
   dmg=a.hit+(g.hand==='fang'&&r.e<=r.max/2?5:0);label=g.hand?'Strike':'Punch';
-  if(g.hand==='sun')r.m+=2;if(g.hand==='crown')heal=3;
+  if(g.hand==='comb'&&r.braced)dmg+=10;
+  if(g.hand==='coral'&&move.heavy)dmg+=14;
+  if(g.hand==='hook'&&r.h<a.hp/2)heal+=8;
+  if(g.hand==='astral'&&r.turn%3===0)dmg+=25;
+  if(g.pet==='fox'&&r.casting)dmg+=8;
+  if(g.hand==='sun'||g.hand==='cane')r.m+=2;if(g.hand==='crown')heal=3;
   if(r.id===4&&r.turn%3===2)move.hit+=3;
  }else if(k==='brace'){label='Brace'}
  else if(magic&&s.owned.includes(k)&&r.m>=magic.cost){
@@ -337,7 +380,7 @@ function action(s,k){
    dmg=magic.power+.8*a.focus;
    if(k==='ice'&&path===3&&move.heavy)dmg+=18;
    if(k==='comet'&&path===2&&full)dmg+=24;
-   if(['spark','comet'].includes(k)){if(g.pet==='finch')dmg+=6;if(r.id===9)dmg*=1.5}
+   if(['spark','comet'].includes(k)){if(g.pet==='finch')dmg+=6;if(g.pet==='fox')dmg+=12;if(r.id===9)dmg*=1.5}
    if(k==='ice'&&r.id===10)dmg*=1.5;
 
   }
@@ -350,7 +393,10 @@ function action(s,k){
   heal+=bonus(s,'guardHeal')+(c==='paladin'?5:0);
   dmg+=bonus(s,'counter')+(g.body==='ember'?4:0);
   if(relic==='cap')heal+=4;
-  dmg+=({Venom:10,Pounce:18,Thunder:20})[move.name]||0;
+  if(g.guard==='leaf')heal+=3;
+  if(g.guard==='flare')dmg+=9;
+  if(move.name==='Glow')r.m+=4;
+  dmg+=({Venom:10,Pounce:18,Thunder:20,'Dive sting':12,Stampede:16,'Siege wave':30,Starfall:32})[move.name]||0;
  }
  if(dmg&&!brace){
   const fire=k==='spark'||k==='comet';
@@ -373,6 +419,14 @@ function action(s,k){
   if(move.name==='Vanish'&&k==='hit'||move.name==='Hide'&&k!=='hit')dmg=0;
   if([21,27].includes(r.id)&&fire)dmg*=1.5;
   if(r.id===25&&k==='shock'||r.id===28&&k==='ice')dmg*=2;
+  if(k==='shock'&&g.hand==='mallet')dmg+=18;
+  if(k==='hit'&&['Ink cloud','Parry'].includes(move.name))dmg/=2;
+  if(k==='shock'&&move.name==='Charge core')dmg*=3;
+  if(k==='ice'&&[41,46].includes(r.id))dmg*=2;
+  if(['Rally','Unfurl','Hive call'].includes(move.name))dmg*=2;
+  if(['Curl','Bastion'].includes(move.name))dmg/=4;
+  if(move.name==='Blank page')dmg*=3;
+  if(move.name==='Mirage'&&k==='hit'||move.name==='Ash veil'&&spell)dmg=0;
   if(!dmg)heal=0;
  }
  if(dmg&&!brace){
@@ -387,16 +441,23 @@ function action(s,k){
   if(k==='shock'&&path===2)r.m+=4;
   if(sig&&c==='necro')heal+=Math.floor(dmg/2);
   heal+=bonus(s,'drain');
+  if(crit&&g.pet==='bee')heal+=5;
   if(relic==='wing')heal+=2;
   if(g.class==='necro')heal+=3;
  }
  if(sig&&c==='paladin')r.mark=true;
+ const priorBrace=r.braced;
+ if(move.name==='Meteor bite'&&!brace)r.m=Math.max(0,r.m-4);
+ if(g.pet==='owl'&&r.turn%2===0)r.m+=3;
  r.braced=brace;r.casting=spell&&dmg>0;
  if(r.trial===3)heal=0;
  if(r.trial)r.embers=brace?0:r.embers+1;
  r.e=Math.max(0,r.e-dmg);r.h=Math.min(a.hp,r.h+heal);r.m=Math.min(a.mp,r.m);
  const incoming=r.e?move.hit:0;r.h=Math.max(0,r.h-incoming);
- const recovery=['Drain','Tithe'].includes(move.name)?incoming:move.name==='Regrow'?6:move.name==='Rekindle'?15:0;
+ const fireHit=(k==='spark'||k==='comet')&&dmg>0;
+ const recovery=move.name==='Sprout'&&!fireHit?5:move.name==='Bloom'&&!dmg?10:
+  move.name==='Rewind gears'&&!priorBrace?25:move.name==='Honeycomb'&&!fireHit?18:
+  ['Drain','Tithe'].includes(move.name)?incoming:move.name==='Regrow'?6:move.name==='Rekindle'?15:0;
  const gained=r.e?Math.min(r.max-r.e,recovery):0;
  r.e+=gained;
  let revived=false;
@@ -426,4 +487,4 @@ function resolveFight(s){
  s.last=[...s.last,id].slice(-3);s.discover=s.seen[id]?s.discover+1:0;s.seen[id]=true;
  Object.assign(s.result,{gold,xp,dust,levels:s.level-level});s.run=null;
 }
-if(typeof module!=='undefined')module.exports={fresh,action,begin,buy,stats,eligible,wares,monsters,intent,schools,train,study,available,resetTree,rankOf,pledge,finishChapter,specialize,spellInfo,spellPaths,setTrial};
+if(typeof module!=='undefined')module.exports={fresh,action,begin,buy,stats,eligible,wares,monsters,intent,schools,train,study,available,resetTree,rankOf,pledge,finishChapter,specialize,spellInfo,spellPaths,setTrial,plansByFoe};

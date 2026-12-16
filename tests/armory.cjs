@@ -6,8 +6,8 @@ const tone=()=>{},save=()=>{},draw=()=>{},nameOf=k=>wares[k]?.[0];
 drawArmory=()=>{};
 for(const k in wares)assert(itemArt(k),'Missing icon '+k);
 openArmory(0);
-assert.equal(catalog().length,12);
-assert.equal(new Set(catalog().map(k=>itemArt(k))).size,12);
+assert.equal(catalog().length,24);
+assert.equal(new Set(catalog().map(k=>itemArt(k))).size,24);
 assert.equal(differences('blade').includes('+4 Power'),true);
 assert.equal(stats(s).hit,6);
 assert.deepEqual(s.gear,{});
@@ -66,3 +66,17 @@ s.run=null;s.home=true;s.wins=25;trialMenu();assert(box.innerHTML.includes('Acti
 chooseTrial(2);assert(scene.innerHTML.includes('Glass'));go();assert.equal(s.run.trial,2);
 choices('spell');assert(box.innerHTML.includes('Kindling'));
 `,app);
+vm.runInContext(`
+s.run=null;s.home=true;s.level=12;s.gold=20000;s.wins=110;
+assert.equal(tasks()[15][0],'Apprentice smith');assert.equal(tasks()[26][0],'Silence champion');
+journal(3);assert.equal(box.innerHTML.split('class="tile"').length-1,16);
+for(let id=32;id<48;id++){
+ const k=plansByFoe[id];
+ huntInfo(id);assert(box.innerHTML.includes(nameOf(k)));
+ openArmory(offerFor(k),k);assert(catalog().includes(k));assert(detail(k).includes('Find blueprint'));
+ s.plans[k]=true;s.result={plan:k};visitPlan();assert.equal(selection,k);
+ applyItem(k);assert(isWorn(k));assert(avatar().includes('trophyArt'));
+}
+assert.equal(new Set(Object.keys(trophies).map(k=>itemArt(k))).size,16);
+`,app);
+console.log('PASS: new journal, stable quest IDs, town shops and wearable art')

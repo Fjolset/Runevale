@@ -15,7 +15,7 @@ Serve the root with `python3 -m http.server 8000` and open [localhost:8000](http
 
 ## Scope
 
-This playable milestone includes 32 encounters including eight bosses, 12 equipment designs, 16 relics, two consumables, six spells, five classes with two talent branches each, three pets, 27 bounties, weapon and armor upgrades, a level 100 cap and an endless challenge. The design document describes the larger target. Additional stories, deeper talent trees, cloud saves and the expanded catalog remain future work.
+This playable milestone includes 48 encounters including twelve bosses, 24 equipment designs, 16 relics, two consumables, six spells, five classes with two talent branches each, seven pets, 33 bounties, weapon and armor upgrades, a level 100 cap and an endless challenge. The design document describes the larger target. Additional stories, deeper talent trees, cloud saves and the expanded catalog remain future work.
 
 [GitHub Pages](https://fjolset.github.io/Runevale/) and the ChatGPT Sites mirror have separate deployments and local saves.
 
@@ -38,3 +38,7 @@ Hero → Loadouts holds four snapshots of your weapon, armor, shield, relic, cla
 ## Bell Trials
 
 After 25 wins and a permanent purchase, select Quests → Bell Trials to increase the difficulty of town battles. Embers stacks enemy damage until you Brace. Glass also halves armor and ignores block. Silence additionally seals healing and revival. Earn double, triple or quadruple battle gold, bonus XP and dust. Return to Normal at any time in town. Prepared story duels and Tower floors keep their own rules.
+
+## New hunts
+
+Journal → New hunts shows 16 additional opponents. They join the random Battle pool between 2 and 90 wins after a permanent purchase. Each opponent unlocks a specific design at 35% per victory, guaranteed on the third win. The Blacksmith sells eight new weapons and four shields. The Guild sells four new pets from level 10. Previously claimed bounty IDs are unchanged. The earlier 32-foe reward remains available as Veteran hunter.

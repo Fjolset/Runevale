@@ -155,3 +155,6 @@ dialog.armory{width:min(95vw,960px);max-width:96vw;max-height:94svh;padding:0 20
  .armory .quickTools button{font-size:13px;padding:4px 2px}
  .quickTools .loot{display:none}
 }
+.loot.trophyArt{background-image:url(trophies.webp);clip-path:inset(1.7% 1.4%)}
+.actor .companion.bee,.actor .companion.owl{bottom:22%}
+.bestiary .tile span,.armory .tile span{overflow-wrap:anywhere}

@@ -1,4 +1,4 @@
-const {fresh,action,begin,buy,stats,eligible,wares,monsters,intent}=require('../engine.js');
+const {plansByFoe,fresh,action,begin,buy,stats,eligible,wares,monsters,intent}=require('../engine.js');
 const assert=require('node:assert/strict');
 let found=new Set();
 for(let seed=1;seed<200;seed++){
@@ -23,8 +23,8 @@ for(let i=0;i<100000;i++){
  assert(s.result.won)
 }
 assert.equal(s.level,100);assert.equal(eligible(s).length,4);
-for(let k in wares){if(wares[k][1]==='relic')continue;assert(buy(s,k));if(wares[k][1]!=='bag')assert(!buy(s,k))}
-assert.equal(eligible(s).length,32)
+for(let k in wares){if(plansByFoe.includes(k))continue;assert(buy(s,k));if(wares[k][1]!=='bag')assert(!buy(s,k))}
+assert.equal(eligible(s).length,48)
 for(let i=0;i<100;i++){begin(s);assert(s.run);action(s,'brace');assert(s.run.turn===2);s.run=null}
 console.log('PASS: all novice duels, purchases, mana, reload, 100000 battles, level cap and gear.')
 const relics=Object.keys(wares).filter(k=>wares[k][1]==='relic');
@@ -136,3 +136,33 @@ for(let tier=1;tier<=3;tier++){
  h.run=null;h.home=true;assert(setTrial(h,0));begin(h);assert(!h.run.trial);
 }
 console.log('PASS: Bell Trials, stacked rules, rewards, retries and isolation from story and Tower')
+assert.equal(new Set(plansByFoe.filter(Boolean)).size,32);
+assert.equal(new Set(monsters.map(m=>m[0])).size,48);
+for(let id=32;id<48;id++){
+ const h=fresh(id);h.level=10;h.gold=5000;buy(h,'blade');const k=plansByFoe[id];
+ h.wins=monsters[id][2]-1;assert(!eligible(h).includes(id));h.wins++;
+ assert(eligible(h).includes(id));assert(!buy(h,k));
+ for(let n=0;n<3;n++){
+  h.pin=id;h.pity=7;h.last=[];begin(h);assert.equal(h.run.id,id);
+  h.run.e=1;action(h,'hit');assert(h.result.won);h.home=true
+ }
+ assert(h.plans[k]);assert(buy(h,k));assert.equal(h.gear[wares[k][1]],k);
+ assert(!buy(h,k));assert(Object.values(stats(h)).every(Number.isFinite));
+}
+console.log('PASS: sixteen additional hunts, unlock gates, blueprints and purchases')
+function hunt(id,k,turn=1){
+ const h=fresh(50);h.gold=3000;h.level=10;h.wins=100;h.plans[k]=true;
+ buy(h,'spark');buy(h,k);h.pity=7;h.pin=id;begin(h);h.run.turn=turn;return h
+}
+let duelist=hunt(43,'clock',3);duelist.run.e-=35;action(duelist,'brace');
+const oldHP=duelist.run.e;action(duelist,'hit');assert.equal(duelist.run.e,oldHP-stats(duelist).hit);
+assert.equal(action(hunt(47,'astral',5),'hit').dmg,105);
+assert.equal(action(hunt(47,'astral',3),'hit').dmg,60);
+assert.equal(action(hunt(45,'flare',2),'brace').dmg,39);
+assert.equal(action(hunt(34,'leaf',2),'brace').heal,3);
+assert.equal(action(hunt(46,'saber',2),'hit').dmg,0);
+assert.equal(action(hunt(46,'fox',4),'spark').dmg,0);
+assert.equal(action(hunt(47,'fox'),'spark').dmg,24);
+const owl=hunt(47,'owl',2);action(owl,'spark');assert.equal(owl.run.m,11);
+assert.equal(stats(hunt(47,'turtle')).armor,12);
+console.log('PASS: new enemy counters, item effects and companions')

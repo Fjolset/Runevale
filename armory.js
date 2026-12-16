@@ -1,12 +1,12 @@
 'use strict';
 const itemKeys = [
  'blade','wand','fang','sun','crown','oak','aegis','vest','steel','ember','storm','dusk','tonic','elixir','dust','forge',
- 'spark','ice','mend','shock','comet','siphon','finch','moss','lynx','warrior','mage','ranger','necro','paladin','book','pack',...relics
+ 'spark','ice','mend','shock','comet','siphon','finch','moss','lynx','warrior','mage','ranger','necro','paladin','book','pack',...relics,...Object.keys(trophies)
 ];
 function itemArt(key,css=''){
  const index=itemKeys.indexOf(key), pos=index%16;
  if(index<0)return '';
- return `<i class="loot ${index>=32?'relicArt':index>=16?'extra':''} ${css}" aria-hidden="true" style="background-position:${pos%4*100/3}% ${Math.floor(pos/4)*100/3}%"></i>`;
+ return `<i class="loot ${index>=48?'trophyArt':index>=32?'relicArt':index>=16?'extra':''} ${css}" aria-hidden="true" style="background-position:${pos%4*100/3}% ${Math.floor(pos/4)*100/3}%"></i>`;
 }
 const slotNames={hand:'Weapon',body:'Armor',guard:'Shield',pet:'Pet',class:'Class',spell:'Spell',bag:'Potion',relic:'Relic'};
 const statNames={hit:'Power',armor:'Armor',block:'Block',hp:'HP',mp:'MP',focus:'Focus',crit:'Crit'};
@@ -14,6 +14,10 @@ const categories=[['hand','body','guard'],['spell'],['bag'],['class','pet'],[],[
 const isWorn=k=>!!k&&s.gear[wares[k][1]]===k;
 const rankLabel=k=>s.rank[k]?' +'+s.rank[k]:'';
 let market,selection,filterKey;
+function offerFor(k){
+ const slot=wares[k][1];
+ return slot==='relic'?5:slot==='pet'?3:0
+}
 function openArmory(page,key=null){
  if(s.run)return;
  market=page;filterKey='all';selection=key||(page===5?relics.find(k=>s.plans[k]&&!s.owned.includes(k)):null);box.scrollTop=0;
@@ -29,7 +33,7 @@ function catalog(){
  return list.filter(k=>filterKey==='all'||filterKey===wares[k][1]||
    filterKey==='gear'&&[...categories[0],'relic'].includes(wares[k][1])||
    filterKey==='other'&&['pet','class','bag'].includes(wares[k][1])||
-   filterKey==='budget'&&!s.owned.includes(k)&&s.gold>=wares[k][2])
+   filterKey==='budget'&&!planNeeded(s,k)&&!s.owned.includes(k)&&s.gold>=wares[k][2])
 }
 function tabs(){
  const options=market===0?{all:'All',hand:'Weapons',body:'Armor',guard:'Shields',budget:'Affordable'}:
@@ -39,7 +43,7 @@ function tabs(){
 }
 function tile(k){
  const [name,slot,price]=wares[k],active=isWorn(k);
- const badge=slot==='relic'&&!s.plans[k]?'Find plan':active?'Equipped':s.owned.includes(k)?slot==='spell'?'Rank '+spellInfo(s,k).rank:'Owned':market===-1?'× '+s.bag[k]:price+'g';
+ const badge=planNeeded(s,k)?'Find plan':active?'Equipped':s.owned.includes(k)?slot==='spell'?'Rank '+spellInfo(s,k).rank:'Owned':market===-1?'× '+s.bag[k]:price+'g';
  return `<button class="tile" data-key="${k}" aria-label="${name} ${badge}" aria-pressed="${k===selection}" onclick="selectItem('${k}')">
  ${itemArt(k)}<span>${name}${rankLabel(k)}</span><b class="${active?'on':''}">${badge}</b></button>`
 }
@@ -75,9 +79,9 @@ function detail(k){
  const [name,slot,cost,desc,mp,power]=wares[k],owned=s.owned.includes(k),worn=isWorn(k);
  const current=s.gear[slot],level={class:5,pet:10}[slot]||1;
  let label='',disabled=false,extra='',note=desc;
- if(slot==='relic'&&!s.plans[k]){
-  const id=16+relics.indexOf(k);
-  return `<div class="itemInfo">${itemArt(k)}<div><small>${monsters[id][0]} · ${s.kills[id]||0}/3 wins</small><strong>${name} · ${cost}g</strong><p>${desc}</p></div><button class="primary accept" onclick="huntInfo(${id})">Find blueprint</button></div>`
+ if(planNeeded(s,k)){
+  const id=plansByFoe.indexOf(k);
+  return `<div class="itemInfo">${itemArt(k)}<div><small>${slot==='pet'?'Lv 10 · ':''}${monsters[id][0]} · ${s.kills[id]||0}/3 wins</small><strong>${name} · ${cost}g</strong><p>${desc}</p></div><button class="primary accept" onclick="huntInfo(${id})">Find blueprint</button></div>`
  }
  if(slot==='spell'){
   const info=spellInfo(s,k);
@@ -145,7 +149,7 @@ function drawArmory(message=''){
    <div class="readout">${Object.entries(statNames).map(([key,title])=>`<span>${title} <b>${+a[key].toFixed(1)}${key==='crit'?'%':''}</b></span>`).join('')}<span>Wins <b>${s.wins}</b></span></div>
   </div>
   <div class="inspect" aria-live="polite">${detail(selection)}</div>
-  <div class="shelf">${market===3?trainingLink():''}${market===0?'<button class="relicLink" onclick="openArmory(5)">'+itemArt('eye')+'Relics · '+Object.keys(s.plans).length+'/16 blueprints</button>':''}${tabs()}<div class="tiles">${slots}</div></div>
+  <div class="shelf">${market===3?trainingLink():''}${market===0?'<button class="relicLink" onclick="openArmory(5)">'+itemArt('eye')+'Relics · '+relics.filter(k=>s.plans[k]).length+'/16 blueprints</button>':''}${tabs()}<div class="tiles">${slots}</div></div>
  </div>
  <div class="foot">
  ${heroPage?`<button onclick="rename()">Rename</button>${legacy?'<a href="legacy.html">Classic</a>':''}`:'<button onclick="hero()">Inventory</button>'}
