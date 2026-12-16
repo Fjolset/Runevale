@@ -36,7 +36,7 @@ function avatar(gear=s.gear){
  const body=wares[gear.body]?.[5]||0;
  const hue=gear.body==='storm'?90:gear.body==='dusk'?225:0;
  return '<div class="actor"><div class="body" style="background-position:'+body%2*100+'% '+Math.floor(body/2)*100+'%;filter:hue-rotate('+hue+'deg)"></div>'+
- (gear.hand?itemArt(gear.hand,'held'):'')+(gear.guard?itemArt(gear.guard,'worn'):'')+(gear.relic?itemArt(gear.relic,'charm'):'')+'</div>'
+ (gear.hand?itemArt(gear.hand,'held'):'')+(gear.guard?itemArt(gear.guard,'worn'):'')+(gear.relic?itemArt(gear.relic,'charm'):'')+(gear.pet?itemArt(gear.pet,'companion '+gear.pet):'')+'</div>'
 }
 function draw(){
  const a=stats(s),r=s.run,home=s.home||!r;
@@ -47,8 +47,8 @@ function draw(){
  if(home){
   $('hud').innerHTML='';
   scene.dataset.sky=s.sky;
-  scene.innerHTML='<button class="chronicle" onclick="chronicle()">'+itemArt('book')+(s.pledged?'Cancel duel':s.seal?'Claim chapter':s.chapter===7?'Chronicle':'The Three Seals')+'</button>'+
-   button('Battle',"go()",4,s.pledged?monsters[storyFoes[s.chapter]][0]:'',false,true)+'<button class="shop" onclick="shop(0)" aria-label="Visit the blacksmith"></button><button class="shop inn" onclick="shop(2)" aria-label="Visit the tavern"></button>';
+  scene.innerHTML='<button class="chronicle" onclick="chronicle()">'+itemArt('book')+(s.pledged?'Story duel':s.seal?'Claim chapter':s.chapter===7?'Chronicle':'The Three Seals')+'</button>'+
+   button('Battle',"go()",4,s.pledged?' · '+monsters[storyFoes[s.chapter]][0]:'',false,true)+'<button class="shop" onclick="shop(0)" aria-label="Visit the blacksmith"></button><button class="shop inn" onclick="shop(2)" aria-label="Visit the tavern"></button>';
   $('turn').textContent='Town square';
   $('msg').textContent=safe(s.name)+'  ·  Lv '+s.level+'  ·  '+(s.level===100?'MAX':s.xp+' / '+need(s)+' XP')+'  ·  '+s.wins+' wins';
   $('actions').innerHTML=button('Blacksmith','shop(0)',6,'Gear & forge')+button('Arcanist','shop(1)',5,'Learn spells')+button('Tavern','shop(2)',7,'Supplies')+button('Guild','shop(3)',0,available(s)?'Talents +'+available(s):'Classes & pets')+button('Journal','journal()',3,Object.keys(s.kills).length+' / '+monsters.length+' foes')+button('Quests','quests()',8,'Bounties & Tower');
@@ -69,8 +69,11 @@ function retreat(){pop('Leave the duel?','Forfeit this encounter without rewards
 function choices(type){
  const r=s.run;
  pop(type==='spell'?'Spellbook':'Satchel','Choose one action.',Object.keys(wares).filter(k=>wares[k][1]===type&&(type==='bag'?s.bag[k]:s.owned.includes(k))).map(k=>{
- const [n,t,,desc,cost,pow]=wares[k],wait=k==='mend'&&r.cd;
- return button(n,"play('"+k+"')",iconMap[t],type==='bag'?s.bag[k]+' left · '+desc:wait?'Ready in '+wait+' turns':cost+' MP · '+desc+(k==='mend'?'':' · '+Math.round(pow+.8*stats(s).focus)+' base'),type==='spell'&&(!!wait||r.m<cost||k==='mend'&&r.h===stats(s).hp))
+ const [n,t,,desc]=wares[k],fn="play('"+k+"')";
+ if(type==='bag')return button(n,fn,iconMap[t],s.bag[k]+' left · '+desc);
+ const {cost,power,title,text}=spellInfo(s,k),wait=k==='mend'&&r.cd;
+ const base=Math.round(power+(k==='mend'?.5:.8)*stats(s).focus);
+ return button(title,fn,5,wait?'Ready in '+wait+' turns':cost+' MP · '+(k==='mend'?'Restore '+base+' HP':text+' · '+base+' base'),!!wait||r.m<cost||k==='mend'&&r.h===stats(s).hp)
  }).join('')+button('Cancel','closeBox()'))
 }
 async function play(k){
@@ -89,11 +92,13 @@ async function play(k){
 function result(){
  const t=s.result,key=relics[t.id-16];
  const reward=t.plan?itemArt(key,'prize')+'Blueprint discovered · '+nameOf(key):t.won&&key&&!s.plans[key]?'<br>'+nameOf(key)+' blueprint · '+s.kills[t.id]+'/3 wins':'';
- pop(t.won?'Victory!':'Defeated',monsters[t.id][0]+(t.won?' defeated.<br>+'+t.gold+' gold · +'+t.xp+' XP'+(t.dust?' · +'+t.dust+' dust':'')+(t.levels?'<br>Level up! Assign points in Hero.':'')+(!s.owned.length?'<br>Spend 8 gold on a blade, vest or Spark.':''):' won this duel. Rest and try again.')+(t.marks?'<br>+'+t.marks+' '+nameOf(s.gear.class)+' mastery'+(t.talent?' · Talent point earned!':''):'')+reward,
+ pop(t.won?'Victory!':'Defeated',monsters[t.id][0]+(t.won?' defeated.<br>+'+t.gold+' gold · +'+t.xp+' XP'+(t.dust?' · +'+t.dust+' dust':'')+(t.levels?'<br>Level up! Assign points in Hero.':'')+(!s.owned.length?'<br>Spend 8 gold on a blade, vest or Spark.':''):' won this duel. Rest and try again.')+(t.study?'<br>'+nameOf(t.study)+' · New lesson available at the Arcanist':'')+(t.marks?'<br>+'+t.marks+' '+nameOf(s.gear.class)+' mastery'+(t.talent?' · Talent point earned!':''):'')+reward,
+ (t.study?button('Visit Arcanist','visitLesson()',5):'')+
  (t.seal?button('Continue story','town();chronicle()',3,'Claim chapter reward'):'')+
  (t.talent?button('Train talent','town();openTraining()',0):'')+
  (t.plan?button('Visit Blacksmith','visitPlan()',6,'Craft for '+wares[key][2]+'g'):'')+button('Return to town','town()',8,'',false,true)+button(t.won?'Battle again':'Retry',t.won?"go('normal')":"go('retry')",4)+(t.tower&&t.won?button('Next floor',"go('tower')",0):''),'The town bell')
 }
+function visitLesson(){const k=s.result.study;town();spellSchool(k)}
 function visitPlan(){const key=s.result.plan;town();openArmory(5,key)}
 function town(){s.home=true;s.result=null;refresh()}
 box.oncancel=e=>{if(s.result){e.preventDefault();town()}}
@@ -196,7 +201,9 @@ function tasks(){return [
  ['First lesson',Object.keys(s.lessons).length,1,15],
  ['Apprentice',Math.max(0,...Object.values(s.marks)),10,40],
  ['Master of one',Math.max(0,...Object.values(s.marks)),300,600],
- ['Five disciplines',Object.values(s.marks).filter(x=>x>=50).length,5,500]]}
+ ['Five disciplines',Object.values(s.marks).filter(x=>x>=50).length,5,500],
+ ['Second circle',Object.keys(s.paths).length,1,25],
+ ['Grand arcanist',Object.values(s.paths).filter(n=>n>=2).length,6,400]]}
 function quests(){
  pop('Noticeboard','Each bounty pays once. Ring the bell with Battle to find your targets.',
  button('The Three Seals','chronicle()',3,s.chapter+' / 7 chapters')+button('Endless Tower',"go('tower')",8,s.wins<10?'Unlock at 10 wins':!s.owned.length?'Buy gear or magic first':'Enter floor '+(s.floor+1),s.wins<10||!s.owned.length)+tasks().map(([n,a,b,g],i)=>button(n,'claim('+i+')',1,s.claims.includes(i)?'Claimed':Math.min(a,b)+' / '+b+' · '+(a>=b?'Claim ':'')+g+'g',s.claims.includes(i)||a<b)).join('')+back(),'Runevale')

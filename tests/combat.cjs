@@ -86,3 +86,37 @@ for(const id of [8,9,10,8,9,10]){
 }
 assert.equal(story.chapter,7);assert(!pledge(story));assert(!story.gear.class);
 console.log('PASS: story gates, retries, three seals and echoes without a class')
+const {specialize,spellInfo,spellPaths}=require('../engine.js');
+for(const k of Object.keys(spellPaths)){
+ const h=fresh(71);h.gold=1000;assert(!specialize(h,k,1));buy(h,k);
+ assert(!specialize(h,k,1));h.wins=60;h.pin=31;h.pity=7;begin(h);
+ h.run.h=10;assert(action(h,k));assert.equal(h.casts[k],1);assert(!specialize(h,k,1));
+ h.home=true;h.run=null;h.casts[k]=5;assert(specialize(h,k,1));
+ assert.equal(spellInfo(h,k).power,wares[k][5]+spellPaths[k][0]);assert(!specialize(h,k,2));
+ h.casts[k]=20;assert(specialize(h,k,2));assert(!specialize(h,k,2));
+ const gold=h.gold;assert(specialize(h,k,3));assert.equal(h.gold,gold-15);assert.equal(spellInfo(h,k).rank,'III');
+ const copy=JSON.parse(JSON.stringify(h));assert.deepEqual(spellInfo(copy,k),spellInfo(h,k))
+}
+console.log('PASS: paid lessons, cast requirements, rank III choices and relearning')
+function trained(key,path){
+ const h=fresh(71);h.gold=1000;h.wins=60;h.pin=31;h.pity=7;buy(h,key);
+ h.casts[key]=20;specialize(h,key,1);specialize(h,key,path);begin(h);
+ h.run.h=14;
+ return h
+}
+for(const key of Object.keys(spellPaths)){
+ for(const path of [2,3]){
+  const h=trained(key,path),r=h.run;
+  if(key==='ice')r.turn=2;
+  const out=action(h,key);
+  const expected={spark:[17,17],ice:[14,32],shock:[14,14],mend:[0,0],siphon:[28,28],comet:[66,42]};
+  assert.equal(out.dmg,expected[key][path-2],key);
+  if(key==='spark'){assert.equal(r.m,path===2?10:8);assert.equal(!!r.mark,path===3)}
+  if(key==='ice')assert.equal(out.incoming,path===2?22:35);
+  if(key==='shock'){assert.equal(r.m,path===2?11:7);assert.equal(action(h,'hit').dmg,path===2?9:12)}
+  if(key==='mend'){assert.equal(r.cd,path===2?1:2);assert.equal(r.braced,path===3)}
+  if(key==='comet')assert.equal(out.heal,path===2?0:12);
+  if(key==='siphon'){assert.equal(out.heal,path===2?28:14);assert.equal(r.m,path===2?3:7)}
+ }
+}
+console.log('PASS: all twelve spell specializations during combat')

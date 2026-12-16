@@ -138,3 +138,20 @@ dialog.armory{width:min(95vw,960px);max-width:96vw;max-height:94svh;padding:0 20
 .story aside button{text-align:left;justify-content:start;padding-left:14px}
 .story aside button[aria-pressed=true]{border-color:#f5cf81;color:#ffe5a0;background:linear-gradient(#75522a,#432e1f)}
 @media(max-width:650px){.story{display:block}.story article{padding:9px}.story article p{font-size:14px}.story article h2{font-size:21px}.story aside{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:8px}.story aside button{font-size:13px;margin:0;padding:5px}}
+.sets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
+.sets article{padding:10px;border:1px solid #7d6846;border-radius:8px;background:linear-gradient(115deg,#27334a,#0d1629);color:#ffe0a2;text-align:center;display:flex;flex-direction:column}
+.sets article div{display:flex;gap:4px;justify-content:center;align-items:center;margin-top:9px}
+.sets article div:last-child{margin-top:auto;padding-top:10px}
+.sets article button{flex:1}
+.sets .setIcons i{width:15%;max-width:57px;aspect-ratio:1;border:1px solid #616680;border-radius:5px;line-height:2;color:#8f97a3;background-color:#10192b}
+.sets small{font:13px Arial;color:#a6e3d3}
+@media(max-width:680px){.sets{grid-template-columns:1fr}.armory .foot{flex-wrap:wrap}}
+.actor .companion{position:absolute;width:37%;left:69%;bottom:0;filter:drop-shadow(0 3px 2px #12142788)}
+.actor .companion.finch{bottom:22%}
+.quickTools{display:grid;grid-template-columns:1fr .8fr 1.2fr;gap:6px;margin-bottom:10px}
+.armory .quickTools button{margin:0;min-height:44px}
+@media(max-width:620px){
+ .quickTools{gap:4px}
+ .armory .quickTools button{font-size:13px;padding:4px 2px}
+ .quickTools .loot{display:none}
+}

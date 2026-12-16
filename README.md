@@ -15,7 +15,7 @@ Serve the root with `python3 -m http.server 8000` and open [localhost:8000](http
 
 ## Scope
 
-This playable milestone includes 32 encounters including eight bosses, 12 equipment designs, 16 relics, two consumables, six spells, five classes with two talent branches each, three pets, 22 bounties, weapon and armor upgrades, a level 100 cap and an endless challenge. The design document describes the larger target. Additional stories, deeper talent trees, cloud saves and the expanded catalog remain future work.
+This playable milestone includes 32 encounters including eight bosses, 12 equipment designs, 16 relics, two consumables, six spells, five classes with two talent branches each, three pets, 24 bounties, weapon and armor upgrades, a level 100 cap and an endless challenge. The design document describes the larger target. Additional stories, deeper talent trees, cloud saves and the expanded catalog remain future work.
 
 [GitHub Pages](https://fjolset.github.io/Runevale/) and the ChatGPT Sites mirror have separate deployments and local saves.
 
@@ -28,3 +28,9 @@ After a permanent purchase, choose Journal → Blueprints and select an eligible
 The book in town opens a seven-part chronicle. Speak to Bram after three wins. Preparing a story duel reserves the next town Battle. You can cancel it, retreat or try again. The three founding legends have story-specific defenses. Survive two breaths, dispel the mirror and break the crown. Complete the harder echoes for optional town lighting.
 
 Choose Guild at level 5. All five licenses retain their existing 60g price in this release. With a class equipped each victory earns one mastery mark, or three for a boss. Every ten marks awards one talent point up to 30 per class. Each class has eight talents with five ranks and mutually exclusive final talents. Refund points for free in town. Each signature technique requires a separate purchase in Training Hall and can be used once per duel. Old saves start with zero mastery because previous victories were not recorded by class.
+
+## Spellcraft and loadouts
+
+Purchase each first spell at the Arcanist, select its card and open Spellcraft. Spend 25g after five successful casts for rank II and 75g after 20 casts to specialize. Each spell offers two mutually exclusive rank III paths. Switching costs 15g. Cast tracking begins with this update.
+
+Hero → Loadouts holds four snapshots of your weapon, armor, shield, relic, class and pet. Equipping a snapshot in town uses the current item upgrades and talents. It never restores spent consumables or changes your attributes or spell paths.

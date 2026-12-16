@@ -39,7 +39,7 @@ function tabs(){
 }
 function tile(k){
  const [name,slot,price]=wares[k],active=isWorn(k);
- const badge=slot==='relic'&&!s.plans[k]?'Find plan':active?'Equipped':s.owned.includes(k)?slot==='spell'?'Learned':'Owned':market===-1?'× '+s.bag[k]:price+'g';
+ const badge=slot==='relic'&&!s.plans[k]?'Find plan':active?'Equipped':s.owned.includes(k)?slot==='spell'?'Rank '+spellInfo(s,k).rank:'Owned':market===-1?'× '+s.bag[k]:price+'g';
  return `<button class="tile" data-key="${k}" aria-label="${name} ${badge}" aria-pressed="${k===selection}" onclick="selectItem('${k}')">
  ${itemArt(k)}<span>${name}${rankLabel(k)}</span><b class="${active?'on':''}">${badge}</b></button>`
 }
@@ -79,7 +79,11 @@ function detail(k){
   const id=16+relics.indexOf(k);
   return `<div class="itemInfo">${itemArt(k)}<div><small>${monsters[id][0]} · ${s.kills[id]||0}/3 wins</small><strong>${name} · ${cost}g</strong><p>${desc}</p></div><button class="primary accept" onclick="huntInfo(${id})">Find blueprint</button></div>`
  }
- if(slot==='spell')note=mp+' MP · '+desc+' · '+power+' base';
+ if(slot==='spell'){
+  const info=spellInfo(s,k);
+  note=info.cost+' MP · '+info.text+(k==='mend'?'':' · '+info.power+' base');
+  if(owned)return `<div class="itemInfo">${itemArt(k)}<div><small>${s.casts[k]||0} casts · ${tuition(s,k)[0]} needed to study</small><strong>${info.title}</strong><p>${note}</p></div><button class="primary accept" onclick="spellSchool('${k}')">Spellcraft</button></div>`
+ }
  if(market===4){
   const n=(s.rank[k]||0)+1;
   disabled=n>5||s.gold<n*8||s.dust<n*3;
@@ -126,13 +130,14 @@ function loadout(){
 function drawArmory(message=''){
  const all=catalog(),heroPage=market===-1;
  if(!all.includes(selection))selection=heroPage?all.find(isWorn)||null:all[0]||null;
- const preview=selection&&!isWorn(selection)&&[...categories[0],'relic'].includes(wares[selection][1]);
+ const preview=selection&&!isWorn(selection)&&[...categories[0],'relic','pet'].includes(wares[selection][1]);
  const a=stats(s),top=heroPage?'Inventory':market===4?'The Forge':market===5?'Relics':shops[market];
  const oldScroll=box.open?box.scrollTop:0;
  const slots=all.map(tile).join('')+(heroPage?'<div class="vacant"></div>'.repeat(Math.max(0,8-all.length)):'');
  box.classList.add('armory');
  box.innerHTML=`
  <div class="cap">${itemArt(heroPage?'pack':market===1?'book':market===2?'tonic':market===3?'warrior':'forge')}<h2>${top}</h2><b>${icon(1)} ${s.gold}</b><b title="Forge dust">${itemArt('dust')} ${s.dust}</b><button aria-label="Close" onclick="closeBox()">×</button></div>
+ ${heroPage?`<div class="quickTools"><button onclick="openAttributes()">Attributes${points(s)?' +'+points(s):''}</button><button onclick="openSets()">Loadouts</button>${trainingLink()}</div>`:''}
  <div class="hall">
   <div class="doll">
    <div class="portrait">${avatar(preview?previewState(selection).gear:s.gear)}<span>${preview?'Preview':safe(s.name)+' · Lv '+s.level}</span></div>
@@ -140,10 +145,10 @@ function drawArmory(message=''){
    <div class="readout">${Object.entries(statNames).map(([key,title])=>`<span>${title} <b>${+a[key].toFixed(1)}${key==='crit'?'%':''}</b></span>`).join('')}<span>Wins <b>${s.wins}</b></span></div>
   </div>
   <div class="inspect" aria-live="polite">${detail(selection)}</div>
-  <div class="shelf">${market===3||heroPage?trainingLink():''}${market===0?'<button class="relicLink" onclick="openArmory(5)">'+itemArt('eye')+'Relics · '+Object.keys(s.plans).length+'/16 blueprints</button>':''}${tabs()}<div class="tiles">${slots}</div></div>
+  <div class="shelf">${market===3?trainingLink():''}${market===0?'<button class="relicLink" onclick="openArmory(5)">'+itemArt('eye')+'Relics · '+Object.keys(s.plans).length+'/16 blueprints</button>':''}${tabs()}<div class="tiles">${slots}</div></div>
  </div>
  <div class="foot">
- ${heroPage?`<button onclick="openAttributes()">Attributes${points(s)?' +'+points(s):''}</button><button onclick="rename()">Rename</button>${legacy?'<a href="legacy.html">Classic</a>':''}`:'<button onclick="hero()">Inventory</button>'}
+ ${heroPage?`<button onclick="rename()">Rename</button>${legacy?'<a href="legacy.html">Classic</a>':''}`:'<button onclick="hero()">Inventory</button>'}
  ${market===0?'<button onclick="openArmory(4)">Forge</button>':'<button onclick="shop(0)">Blacksmith</button>'}
  <button onclick="closeBox()">Town</button></div>
  <div class="notice" role="status">${message|| (heroPage?'Level '+s.level+' · '+s.xp+' XP · '+(s.gear.class?nameOf(s.gear.class):'Untrained')+' · '+(s.gear.pet?nameOf(s.gear.pet):'No pet'):market===4?'Win battles with purchased gear or spells to earn dust.':'Select an item to inspect it.')}</div>`;
@@ -160,7 +165,7 @@ const schoolIcons={
 };
 function trainingLink(){
  const c=s.gear.class;
- return `<button class="relicLink" onclick="openTraining()">${itemArt(c||'book')}Training Hall · ${c?nameOf(c)+(available(s)?' +'+available(s):''):'Classes & talents'}</button>`
+ return `<button class="relicLink" onclick="openTraining()">${itemArt(c||'book')}Training Hall${c&&available(s)?' +'+available(s):''}</button>`
 }
 function openTraining(c=s.gear.class||'warrior',message=''){
  if(!s.home||s.run||!schools[c])return;
@@ -204,4 +209,61 @@ function learnTechnique(){
 function confirmRetrain(){
  pop('Reset '+nameOf(s.gear.class)+' talents?','Return spent talent points for free. Keep all marks, attributes and purchased techniques.',
  button('Return points','if(resetTree(s)){save();draw();openTraining()}',8)+button('Cancel','openTraining()'))
+}
+function spellSchool(k){
+ if(!s.home||s.run||!s.owned.includes(k)||!spellPaths[k])return;
+ const {title,path,power,cost,text}=spellInfo(s,k),[uses,gold]=tuition(s,k),casts=s.casts[k]||0;
+ const [gain,...paths]=spellPaths[k];
+ const can=casts>=uses&&s.gold>=gold;
+ const choices=paths.map(([name,desc],i)=>{
+  const selected=path===i+2;
+  return button(name+(selected?' · Active':path?' · '+gold+'g':' · Rank III'),"takeLesson('"+k+"',"+(i+2)+")",5,desc,!path||selected||!can)
+ }).join('');
+ const hint=casts<uses?(uses-casts)+' more casts required':s.gold<gold?'Need '+(gold-s.gold)+'g more':path>=2?'Switch paths for 15g':'Ready to study';
+ pop(title,itemArt(k,'prize')+cost+' MP · '+text+(k==='mend'?'':' · '+power+' base')+
+ '<br>'+casts+' casts · '+hint+'<br>Rank II at 5 casts · Rank III at 20',
+ (!path?button('Study rank II · 25g',"takeLesson('"+k+"',1)",3,'+'+gain+(k==='mend'?' healing':' base damage'),!can,true):'')+
+ choices+button('Arcanist',"openArmory(1,'"+k+"')",5)+back(),'Spellcraft · '+s.gold+'g')
+}
+function takeLesson(k,path){
+ if(specialize(s,k,path)){save();draw();tone(600);spellSchool(k)}
+}
+
+const setSlots=['hand','body','guard','relic','class','pet'];
+function canWear(n){
+ const set=s.sets[n];
+ return !!set&&Object.entries(set).every(([slot,k])=>setSlots.includes(slot)&&s.owned.includes(k)&&wares[k]?.[1]===slot)
+}
+function setPreview(n){
+ if(!canWear(n))return '<p>Save your equipped items here.</p>';
+ const set=s.sets[n],a=stats({...s,gear:set});
+ const icons=setSlots.map(slot=>set[slot]?itemArt(set[slot]):'<i aria-hidden="true">·</i>').join('');
+ const names=setSlots.filter(slot=>set[slot]).map(slot=>nameOf(set[slot])+rankLabel(set[slot])).join(' · ');
+ return `<div class="setIcons">${icons}</div><p>${names||'Empty hands'}</p><small>${a.hp} HP · ${a.mp} MP · ${a.hit} Power · ${a.focus} Focus · ${a.armor} Armor</small>`
+}
+function openSets(note=''){
+ if(!s.home||s.run)return;
+ const cards=[0,1,2,3].map(n=>{
+  const active=canWear(n)&&setSlots.every(k=>s.gear[k]===s.sets[n][k]);
+  return `<article><strong>Set ${n+1}${active?' · Equipped':''}</strong>${setPreview(n)}
+  <div><button onclick="storeSet(${n})">${s.sets[n]?'Replace':'Save current'}</button>
+  <button class="primary" onclick="wearSet(${n})" ${active||!canWear(n)?'disabled':''}>Equip</button></div></article>`
+ }).join('');
+ pop('Loadouts','','');box.classList.add('armory');
+ box.innerHTML=`<div class="cap">${itemArt('pack')}<h2>Loadouts</h2><button aria-label="Close" onclick="closeBox()">×</button></div>
+ <p>Save gear, class and pet together. Each class keeps its current talents. Attributes and spell paths stay unchanged.</p>
+ <div role="status">${note}</div><div class="sets">${cards}</div><div class="foot"><button onclick="hero()">Inventory</button><button onclick="closeBox()">Town</button></div>`
+}
+function storeSet(n,confirmed=false){
+ if(!s.home||s.run||![0,1,2,3].includes(n))return;
+ if(s.sets[n]&&!confirmed){
+  pop('Replace set '+(n+1)+'?','Save the items you have equipped now. You keep all your inventory.',
+   button('Replace set','storeSet('+n+',true)',3)+button('Cancel','openSets()'));
+  return
+ }
+ s.sets[n]={...s.gear};save();draw();openSets('Set '+(n+1)+' saved.')
+}
+function wearSet(n){
+ if(s.run||!s.home||!canWear(n))return;
+ s.gear={...s.sets[n]};save();draw();tone(460);openSets('Set '+(n+1)+' equipped.')
 }

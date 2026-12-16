@@ -26,3 +26,38 @@ s.plans.claw=true;applyItem("claw");assert.equal(s.gear.relic,"claw");assert.equ
 openArmory(-1,"claw");filterKey="gear";assert(catalog().includes("claw"));applyItem("claw");assert(!s.gear.relic);
 `,context);
 console.log('PASS: icon coverage, preview, economy, equipment, forging, magic and consumables')
+
+// Exercise the menu logic with the same renderer used for existing guest saves.
+const elements={};
+function element(){
+ return {dataset:{},classList:{add(){},remove(){},toggle(){}},showModal(){this.open=true},close(){this.open=false}}
+}
+const oldHero={level:5,stats:[1,2,3,4],gear:{class:'mage'},owned:['mage','spark'],gold:300,wins:23};
+let stored=JSON.stringify(oldHero);
+const app=vm.createContext({assert,
+ document:{getElementById:id=>elements[id]??=element(),querySelector:element},
+ localStorage:{getItem:key=>key==='runevale2'?stored:null,setItem:(key,v)=>stored=v}
+});
+const scripts=['engine.js','armory.js','game.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n');
+vm.runInContext(scripts+`
+hero();assert(box.innerHTML.includes('openAttributes()'));openAttributes();assert(box.innerHTML.includes('2 LEFT'));
+openTraining();assert(box.innerHTML.includes('Conduit'));assert.equal(s.gear.class,'mage');
+s.casts.spark=19;openArmory(1,'spark');assert(box.innerHTML.includes('Spellcraft'));
+spellSchool('spark');assert(box.innerHTML.includes('Study rank II'));takeLesson('spark',1);assert.equal(s.gold,275);
+assert(box.innerHTML.includes('1 more casts required'));s.pin=16;s.pity=7;go();
+choices('spell');assert(box.innerHTML.includes('Spark II'));action(s,'spark');action(s,'spark');
+assert(s.result.won);result();assert(box.innerHTML.includes('Visit Arcanist'));visitLesson();
+assert(box.innerHTML.includes('Kindling'));takeLesson('spark',3);
+assert.equal(spellInfo(s,'spark').title,'Spark III · Kindling');openArmory(1,'spark');
+assert(box.innerHTML.includes('Rank III'));assert.equal(s.marks.mage,1);
+`,app);
+assert.equal(JSON.parse(stored).paths.spark,3);
+console.log('PASS: existing guest migration, attributes, training, spell menu, lessons and save')
+vm.runInContext(`
+openSets();storeSet(0);assert.equal(s.sets[0].class,'mage');
+s.gear={};storeSet(1);wearSet(0);assert.equal(s.gear.class,'mage');
+assert(setPreview(0).includes('Mage'));wearSet(1);assert(!s.gear.class);
+s.sets[2]={hand:'crown'};assert(!canWear(2));wearSet(2);assert(!s.gear.hand);
+go();wearSet(0);assert(!s.gear.class);storeSet(0);assert.equal(s.sets[0].class,'mage')
+`,app);
+console.log('PASS: loadout switching, ownership validation, empty slots and battle lock')
