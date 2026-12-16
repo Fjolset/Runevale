@@ -120,3 +120,19 @@ for(const key of Object.keys(spellPaths)){
  }
 }
 console.log('PASS: all twelve spell specializations during combat')
+const {setTrial}=require('../engine.js');
+for(let tier=1;tier<=3;tier++){
+ const h=fresh(96);assert(!setTrial(h,tier));h.wins=55;h.gold=1000;buy(h,'crown');
+ h.pin=31;h.pity=7;assert(setTrial(h,tier));begin(h);
+ const r=h.run;assert.equal(r.trial,tier);assert(!setTrial(h,0));
+ r.h=16;action(h,'hit');assert.equal(r.h,tier>=3?16:19);assert.equal(r.embers,1);
+ const first=intent(h).hit;r.h=1;action(h,'brace');assert.equal(r.embers,0);
+ assert(first>=44);assert(h.result&&!h.result.won);
+ begin(h,'retry');assert.equal(h.run.embers,0);assert.equal(h.run.trial,tier);
+ h.run.e=1;action(h,'hit');assert(h.result.won);assert.equal(h.trials[tier],1);
+ assert.equal(h.result.gold,32*(tier+1));assert.equal(h.result.xp,30+10*tier);
+ h.home=true;h.chapter=1;pledge(h);begin(h);assert(!h.run.trial);assert(h.run.story);
+ h.run=null;h.home=true;begin(h,'tower');assert(!h.run.trial);
+ h.run=null;h.home=true;assert(setTrial(h,0));begin(h);assert(!h.run.trial);
+}
+console.log('PASS: Bell Trials, stacked rules, rewards, retries and isolation from story and Tower')

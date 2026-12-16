@@ -48,17 +48,17 @@ function draw(){
   $('hud').innerHTML='';
   scene.dataset.sky=s.sky;
   scene.innerHTML='<button class="chronicle" onclick="chronicle()">'+itemArt('book')+(s.pledged?'Story duel':s.seal?'Claim chapter':s.chapter===7?'Chronicle':'The Three Seals')+'</button>'+
-   button('Battle',"go()",4,s.pledged?' · '+monsters[storyFoes[s.chapter]][0]:'',false,true)+'<button class="shop" onclick="shop(0)" aria-label="Visit the blacksmith"></button><button class="shop inn" onclick="shop(2)" aria-label="Visit the tavern"></button>';
+   button('Battle',"go()",4,s.pledged?' · '+monsters[storyFoes[s.chapter]][0]:s.trial?' · '+trialNames[s.trial]:'',false,true)+'<button class="shop" onclick="shop(0)" aria-label="Visit the blacksmith"></button><button class="shop inn" onclick="shop(2)" aria-label="Visit the tavern"></button>';
   $('turn').textContent='Town square';
   $('msg').textContent=safe(s.name)+'  ·  Lv '+s.level+'  ·  '+(s.level===100?'MAX':s.xp+' / '+need(s)+' XP')+'  ·  '+s.wins+' wins';
-  $('actions').innerHTML=button('Blacksmith','shop(0)',6,'Gear & forge')+button('Arcanist','shop(1)',5,'Learn spells')+button('Tavern','shop(2)',7,'Supplies')+button('Guild','shop(3)',0,available(s)?'Talents +'+available(s):'Classes & pets')+button('Journal','journal()',3,Object.keys(s.kills).length+' / '+monsters.length+' foes')+button('Quests','quests()',8,'Bounties & Tower');
+  $('actions').innerHTML=button('Blacksmith','shop(0)',6,'Gear & forge')+button('Arcanist','shop(1)',5,'Learn spells')+button('Tavern','shop(2)',7,'Supplies')+button('Guild','shop(3)',0,available(s)?'Talents +'+available(s):'Classes & pets')+button('Journal','journal()',3,Object.keys(s.kills).length+' / '+monsters.length+' foes')+button('Quests','quests()',8,s.trial?'Trial · '+trialNames[s.trial]:'Bounties & Tower');
   if(local)$('status').textContent=s.pledged?'Story duel ready · '+monsters[storyFoes[s.chapter]][0]:s.seal?'Chapter complete! Open The Three Seals.':!s.owned.length?tips[+!!s.wins]:s.pin!==null?'Hunting '+monsters[s.pin][0]:points(s)?points(s)+' stat points available. Open Hero to assign them.':'';
   if(s.result&&!s.home)result();
   return
  }
  const id=r.id,m=monsters[id],move=intent(s);
- if(local)$('status').textContent=r.story?sealHint(r):m[4]||'';
- $('hud').innerHTML='<div class="panel"><div class="name">'+safe(s.name)+'<small>LV '+s.level+'</small></div>'+bar(r.h,a.hp,'HP')+(a.mp?bar(r.m,a.mp,'MP'):'')+'</div><div id="place">'+(r.tower?'Floor '+r.tower:'Turn '+r.turn)+'</div><div class="panel" style="align-self:start"><div class="name">'+m[0]+'<small>'+(r.mark?'MARKED':r.echo?'ECHO':r.story?'SEAL':legends.includes(id)?'BOSS':'')+'</small></div>'+bar(r.e,r.max,'HP')+'</div>';
+ if(local)$('status').textContent=r.story?sealHint(r):(r.trial?trialNames[r.trial]+' · +'+r.embers*4+' heat damage. Brace to cool.'+(r.trial===3?' No healing. ':' '):'')+(m[4]||'');
+ $('hud').innerHTML='<div class="panel"><div class="name">'+safe(s.name)+'<small>LV '+s.level+'</small></div>'+bar(r.h,a.hp,'HP')+(a.mp?bar(r.m,a.mp,'MP'):'')+'</div><div id="place">'+(r.tower?'Floor '+r.tower:'Turn '+r.turn)+'</div><div class="panel" style="align-self:start"><div class="name">'+m[0]+'<small>'+(r.mark?'MARKED':r.trial?trialNames[r.trial].toUpperCase():r.echo?'ECHO':r.story?'SEAL':legends.includes(id)?'BOSS':'')+'</small></div>'+bar(r.e,r.max,'HP')+'</div>';
  scene.innerHTML=avatar()+'<div class="monster" style="width:'+(legends.includes(id)?32:id<4?23:28)+'%">'+portraitOf(id)+'</div><div id="intent" class="'+(move.heavy?'hot':'')+'">'+(move.heavy?'⚠ Heavy • ':'Next • ')+move.name+' · '+move.hit+' dmg'+(id===4&&r.turn%3===2?' + thorns':'')+'</div>';
  $('turn').textContent=(r.tower?'F'+r.tower+' · ':'')+'Turn '+r.turn;
  $('msg').textContent=r.note;
@@ -70,7 +70,8 @@ function choices(type){
  const r=s.run;
  pop(type==='spell'?'Spellbook':'Satchel','Choose one action.',Object.keys(wares).filter(k=>wares[k][1]===type&&(type==='bag'?s.bag[k]:s.owned.includes(k))).map(k=>{
  const [n,t,,desc]=wares[k],fn="play('"+k+"')";
- if(type==='bag')return button(n,fn,iconMap[t],s.bag[k]+' left · '+desc);
+ if(r.trial===3&&(k==='mend'||k==='tonic'))return button(n,fn,iconMap[t],'Healing is sealed',true);
+ if(type==='bag')return button(n,fn,iconMap[t],s.bag[k]+' left · '+(r.trial===3?'Restore 8 MP':desc));
  const {cost,power,title,text}=spellInfo(s,k),wait=k==='mend'&&r.cd;
  const base=Math.round(power+(k==='mend'?.5:.8)*stats(s).focus);
  return button(title,fn,5,wait?'Ready in '+wait+' turns':cost+' MP · '+(k==='mend'?'Restore '+base+' HP':text+' · '+base+' base'),!!wait||r.m<cost||k==='mend'&&r.h===stats(s).hp)
@@ -92,7 +93,8 @@ async function play(k){
 function result(){
  const t=s.result,key=relics[t.id-16];
  const reward=t.plan?itemArt(key,'prize')+'Blueprint discovered · '+nameOf(key):t.won&&key&&!s.plans[key]?'<br>'+nameOf(key)+' blueprint · '+s.kills[t.id]+'/3 wins':'';
- pop(t.won?'Victory!':'Defeated',monsters[t.id][0]+(t.won?' defeated.<br>+'+t.gold+' gold · +'+t.xp+' XP'+(t.dust?' · +'+t.dust+' dust':'')+(t.levels?'<br>Level up! Assign points in Hero.':'')+(!s.owned.length?'<br>Spend 8 gold on a blade, vest or Spark.':''):' won this duel. Rest and try again.')+(t.study?'<br>'+nameOf(t.study)+' · New lesson available at the Arcanist':'')+(t.marks?'<br>+'+t.marks+' '+nameOf(s.gear.class)+' mastery'+(t.talent?' · Talent point earned!':''):'')+reward,
+ pop((t.trial?trialNames[t.trial]+' · ':'')+(t.won?'Victory!':'Defeated'),monsters[t.id][0]+(t.won?' defeated.<br>+'+t.gold+' gold · +'+t.xp+' XP'+(t.dust?' · +'+t.dust+' dust':'')+(t.levels?'<br>Level up! Assign points in Hero.':'')+(!s.owned.length?'<br>Spend 8 gold on a blade, vest or Spark.':''):' won this duel. Rest and try again.')+(t.study?'<br>'+nameOf(t.study)+' · New lesson available at the Arcanist':'')+(t.marks?'<br>+'+t.marks+' '+nameOf(s.gear.class)+' mastery'+(t.talent?' · Talent point earned!':''):'')+reward,
+ (t.trial?button('Bell Trials','town();trialMenu()',0,'Change difficulty'):'')+
  (t.study?button('Visit Arcanist','visitLesson()',5):'')+
  (t.seal?button('Continue story','town();chronicle()',3,'Claim chapter reward'):'')+
  (t.talent?button('Train talent','town();openTraining()',0):'')+
@@ -188,6 +190,25 @@ function toggleStory(){
  if(pledge(s))refresh()
 }
 
+function trialMenu(){
+ if(!s.home||s.run)return;
+ const unlocked=s.wins>=25&&s.owned.length;
+ const cards=trialNames.map((name,n)=>{
+  const rule=n?trialRules.slice(1,n+1).join(' '):trialRules[0];
+  const pay=n?`×${1+n} gold · +${10*n} XP · +${2*n} dust`:'Regular rewards';
+  return `<article>${itemArt(['book','phoenix','frost','skull'][n],'prize')}<strong>${name}${n?' · '+s.trials[n]+' wins':''}</strong>
+  <p>${rule}</p><small>${n?'+'+65*n+'% HP and '+40*n+' flat HP · +'+4*n+' attack<br>':''}${pay}</small>
+  <div><button class="${s.trial===n?'':'primary'}" ${s.trial===n||n&&!unlocked?'disabled':''} onclick="chooseTrial(${n})">${s.trial===n?'Active':n&&!unlocked?'Locked':n?'Activate '+name:'Restore normal'}</button></div></article>`
+ }).join('');
+ pop('Bell Trials','','');box.classList.add('armory');
+ box.innerHTML=`<div class="cap">${itemArt('lion')}<h2>Bell Trials</h2><button aria-label="Close" onclick="closeBox()">×</button></div>
+ <p>${unlocked?'Changes town Battle until you switch back. Story duels and the Tower are unaffected.':'Win 25 battles and buy permanent gear or magic to unlock optional challenges.'}</p>
+ <div class="sets">${cards}</div><div class="foot"><button onclick="quests()">Quests</button><button onclick="closeBox()">Town</button></div>`
+}
+function chooseTrial(n){
+ if(setTrial(s,n))refresh()
+}
+
 function tasks(){return [
  ['The lost chime',s.wins,3,12],['Student of fire',+s.owned.includes('spark'),1,8],
  ['Collector',s.owned.length,5,20],['Ten bells',s.wins,10,30],
@@ -203,10 +224,11 @@ function tasks(){return [
  ['Master of one',Math.max(0,...Object.values(s.marks)),300,600],
  ['Five disciplines',Object.values(s.marks).filter(x=>x>=50).length,5,500],
  ['Second circle',Object.keys(s.paths).length,1,25],
- ['Grand arcanist',Object.values(s.paths).filter(n=>n>=2).length,6,400]]}
+ ['Grand arcanist',Object.values(s.paths).filter(n=>n>=2).length,6,400],
+ ...trialNames.slice(1).map((name,i)=>[name+' champion',s.trials[i+1],10,100*(i+1)])]}
 function quests(){
  pop('Noticeboard','Each bounty pays once. Ring the bell with Battle to find your targets.',
- button('The Three Seals','chronicle()',3,s.chapter+' / 7 chapters')+button('Endless Tower',"go('tower')",8,s.wins<10?'Unlock at 10 wins':!s.owned.length?'Buy gear or magic first':'Enter floor '+(s.floor+1),s.wins<10||!s.owned.length)+tasks().map(([n,a,b,g],i)=>button(n,'claim('+i+')',1,s.claims.includes(i)?'Claimed':Math.min(a,b)+' / '+b+' · '+(a>=b?'Claim ':'')+g+'g',s.claims.includes(i)||a<b)).join('')+back(),'Runevale')
+ button('The Three Seals','chronicle()',3,s.chapter+' / 7 chapters')+button('Bell Trials','trialMenu()',0,s.wins<25?'Opens at 25 wins':'Difficulty · '+trialNames[s.trial])+button('Endless Tower',"go('tower')",8,s.wins<10?'Unlock at 10 wins':!s.owned.length?'Buy gear or magic first':'Enter floor '+(s.floor+1),s.wins<10||!s.owned.length)+tasks().map(([n,a,b,g],i)=>button(n,'claim('+i+')',1,s.claims.includes(i)?'Claimed':Math.min(a,b)+' / '+b+' · '+(a>=b?'Claim ':'')+g+'g',s.claims.includes(i)||a<b)).join('')+back(),'Runevale')
 }
 function claim(i){const [,a,b,g]=tasks()[i];if(a<b||s.claims.includes(i))return;s.claims.push(i);s.gold+=g;save();draw();tone(600);quests()}
 save();draw();

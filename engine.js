@@ -239,7 +239,22 @@ function specialize(s,k,next){
  s.gold-=price;s.paths[k]=next;return true
 }
 
-const fresh=(seed=Date.now())=>({name:'Hero',gold:0,xp:0,level:1,stats:[0,0,0,0],sets:[],casts:{},paths:{},chapter:0,pledged:false,seal:false,sky:"day",marks:{},lessons:{},talents:{},plans:{},owned:[],gear:{},bag:{},wins:0,kills:{},seen:{},last:[],seed:seed>>>0,run:null,result:null,home:true,mute:false,pin:null,pity:0,floor:0,dust:0,rank:{},claims:[],discover:0});
+const trialNames=['Normal','Embers','Glass','Silence'];
+const trialRules=[
+ 'Standard encounters and rewards.',
+ 'Each turn adds 4 damage to the next enemy attack, stacking until you Brace.',
+ 'Enemies also ignore half your armor and all block. Brace still reduces damage.',
+ 'Healing and revival are also disabled. Mana recovery still works.'
+];
+function setTrial(s,n){
+ if(s.run||!s.home||!Number.isInteger(n)||n<0||n>3||n&&(!s.owned.length||s.wins<25))return false;
+ s.trial=n;return true
+}
+function trialHP(base,n){
+ return n?Math.round(base*(1+n*.65))+40*n:base
+}
+
+const fresh=(seed=Date.now())=>({name:'Hero',gold:0,xp:0,level:1,stats:[0,0,0,0],trial:0,trials:[0,0,0,0],sets:[],casts:{},paths:{},chapter:0,pledged:false,seal:false,sky:"day",marks:{},lessons:{},talents:{},plans:{},owned:[],gear:{},bag:{},wins:0,kills:{},seen:{},last:[],seed:seed>>>0,run:null,result:null,home:true,mute:false,pin:null,pity:0,floor:0,dust:0,rank:{},claims:[],discover:0});
 function roll(s,n){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return Math.floor(s.seed*n/4294967296)}
 function stats(s){
  const {relic:t,hand:h,body:b,guard:g,pet:p,class:c}=s.gear,[str,agi,foc,vit]=s.stats,l=s.level;
@@ -277,24 +292,26 @@ function begin(s,mode='normal'){
  else id=pool[roll(s,pool.length)];
  const scale=novice?0:Math.min(s.level-1,99),tower=mode==='tower'?s.floor+1:0;
  const echo=story&&s.chapter>=4;
- const max=monsters[id][1]+scale*3+tower*7+(echo?80:0);
+ const trial=story||tower?0:s.trial;
+ const max=trialHP(monsters[id][1]+scale*3+tower*7+(echo?80:0),trial);
  let a=stats(s);
- s.run={id,story,echo,breaths:0,heat:0,cracks:0,turn:1,max,e:max,h:a.hp,m:a.mp,tower,scale,cd:0,mark:false,note:monsters[id][0]+' answers the bell.'};
+ s.run={id,trial,embers:0,story,echo,breaths:0,heat:0,cracks:0,turn:1,max,e:max,h:a.hp,m:a.mp,tower,scale,cd:0,mark:false,note:monsters[id][0]+' answers the bell.'};
  s.home=false;s.result=null;
 }
 function intent(s,brace=false,chill=false){
  const r=s.run,a=stats(s),moves=monsters[r.id][3].split('|');
  const cycle=r.story&&r.id===10&&r.cracks<2?(r.heat>=3?2:(r.turn-1)%2):(r.turn-1)%moves.length;
  const [name,value]=moves[cycle].split(':');
- const heavy=+value>=12,raw=+value?+value+(r.echo?6:0)+Math.floor(r.scale*.62+r.tower*.9):0;
- let hit=Math.round(raw*(40+4*s.level)/(40+4*s.level+a.armor)*(brace?.25:1)*(chill?(s.paths.ice===2?.5:.8):1));
- return {name,heavy,hit:Math.max(0,hit-(brace?a.block:0))};
+ const heavy=+value>=12,raw=+value?+value+(r.trial?4*r.embers+4*r.trial:0)+(r.echo?6:0)+Math.floor(r.scale*.62+r.tower*.9):0;
+ let hit=Math.round(raw*(40+4*s.level)/(40+4*s.level+a.armor*(r.trial>=2?.5:1))*(brace?.25:1)*(chill?(s.paths.ice===2?.5:.8):1));
+ return {name,heavy,hit:Math.max(0,hit-(brace&&!(r.trial>=2)?a.block:0))};
 }
 function action(s,k){
  const r=s.run;if(!r||s.home)return false;
  const a=stats(s),g=s.gear,w=wares[k],sig=k==='signature',c=g.class,
   magic=w?.[1]==='spell'?spellInfo(s,k):null,path=magic?.path,
   brace=k==='brace'||k==='mend'&&path===3||sig&&(c==='warrior'||c==='paladin'),move=intent(s,brace,k==='ice');
+ if(r.trial===3&&(k==='mend'||k==='tonic'))return false;
  const relic=g.relic,spell=w?.[1]==='spell'&&k!=='mend',full=r.m===a.mp;
  if(sig&&(!c||!s.lessons[c]||r.used))return false;
  let dmg=0,heal=0,label='',crit=false;
@@ -375,13 +392,15 @@ function action(s,k){
  }
  if(sig&&c==='paladin')r.mark=true;
  r.braced=brace;r.casting=spell&&dmg>0;
+ if(r.trial===3)heal=0;
+ if(r.trial)r.embers=brace?0:r.embers+1;
  r.e=Math.max(0,r.e-dmg);r.h=Math.min(a.hp,r.h+heal);r.m=Math.min(a.mp,r.m);
  const incoming=r.e?move.hit:0;r.h=Math.max(0,r.h-incoming);
  const recovery=['Drain','Tithe'].includes(move.name)?incoming:move.name==='Regrow'?6:move.name==='Rekindle'?15:0;
  const gained=r.e?Math.min(r.max-r.e,recovery):0;
  r.e+=gained;
  let revived=false;
- if(!r.h&&relic==='phoenix'&&!r.revived){r.revived=true;revived=true;r.h=12}
+ if(!r.h&&r.trial!==3&&relic==='phoenix'&&!r.revived){r.revived=true;revived=true;r.h=12}
  r.note=label+(crit?'! Critical':'')+(dmg?' −'+dmg:'')+(heal?' +'+heal+' HP':'')+'  ·  '+(r.e?move.name+' −'+incoming:'Victory!')+(gained?' · Foe +'+gained+' HP':'')+(revived?' · Phoenix!':'');
  r.turn++;if(r.cd)r.cd--;
  if(!r.h||!r.e)resolveFight(s);
@@ -390,9 +409,12 @@ function action(s,k){
 function resolveFight(s){
  const r=s.run,id=r.id,won=!r.e,boss=legends.includes(id),a=stats(s);
  let gold=0,xp=0,dust=0,level=s.level;
- s.result={won,id,study:r.study,tower:r.tower,initial:{...r,study:null,breaths:0,open:false,mirror:false,dispelled:false,heat:0,cracks:0,used:false,braced:false,casting:false,revived:false,h:a.hp,m:a.mp,e:r.max,turn:1,mark:false,cd:0,note:'Another chance.'}};
+ s.result={won,id,trial:r.trial,study:r.study,tower:r.tower,initial:{...r,embers:0,study:null,breaths:0,open:false,mirror:false,dispelled:false,heat:0,cracks:0,used:false,braced:false,casting:false,revived:false,h:a.hp,m:a.mp,e:r.max,turn:1,mark:false,cd:0,note:'Another chance.'}};
  if(won){
   gold=(8+Math.floor(s.level/2))*(boss?4:1)+r.tower*2;xp=boss?30:10;dust=s.owned.length?(boss?4:1):0;
+  if(r.trial){
+   s.trials[r.trial]++;gold*=1+r.trial;xp+=10*r.trial;dust+=2*r.trial
+  }
   if(s.gear.relic==='coin')gold+=Math.floor(gold/4);
   if(s.gear.relic==='scarab')dust+=2;
   s.gold+=gold;s.xp+=xp;s.dust+=dust;s.wins++;s.kills[id]=(s.kills[id]||0)+1;
@@ -404,4 +426,4 @@ function resolveFight(s){
  s.last=[...s.last,id].slice(-3);s.discover=s.seen[id]?s.discover+1:0;s.seen[id]=true;
  Object.assign(s.result,{gold,xp,dust,levels:s.level-level});s.run=null;
 }
-if(typeof module!=='undefined')module.exports={fresh,action,begin,buy,stats,eligible,wares,monsters,intent,schools,train,study,available,resetTree,rankOf,pledge,finishChapter,specialize,spellInfo,spellPaths};
+if(typeof module!=='undefined')module.exports={fresh,action,begin,buy,stats,eligible,wares,monsters,intent,schools,train,study,available,resetTree,rankOf,pledge,finishChapter,specialize,spellInfo,spellPaths,setTrial};

@@ -15,7 +15,7 @@ Serve the root with `python3 -m http.server 8000` and open [localhost:8000](http
 
 ## Scope
 
-This playable milestone includes 32 encounters including eight bosses, 12 equipment designs, 16 relics, two consumables, six spells, five classes with two talent branches each, three pets, 24 bounties, weapon and armor upgrades, a level 100 cap and an endless challenge. The design document describes the larger target. Additional stories, deeper talent trees, cloud saves and the expanded catalog remain future work.
+This playable milestone includes 32 encounters including eight bosses, 12 equipment designs, 16 relics, two consumables, six spells, five classes with two talent branches each, three pets, 27 bounties, weapon and armor upgrades, a level 100 cap and an endless challenge. The design document describes the larger target. Additional stories, deeper talent trees, cloud saves and the expanded catalog remain future work.
 
 [GitHub Pages](https://fjolset.github.io/Runevale/) and the ChatGPT Sites mirror have separate deployments and local saves.
 
@@ -34,3 +34,7 @@ Choose Guild at level 5. All five licenses retain their existing 60g price in th
 Purchase each first spell at the Arcanist, select its card and open Spellcraft. Spend 25g after five successful casts for rank II and 75g after 20 casts to specialize. Each spell offers two mutually exclusive rank III paths. Switching costs 15g. Cast tracking begins with this update.
 
 Hero → Loadouts holds four snapshots of your weapon, armor, shield, relic, class and pet. Equipping a snapshot in town uses the current item upgrades and talents. It never restores spent consumables or changes your attributes or spell paths.
+
+## Bell Trials
+
+After 25 wins and a permanent purchase, select Quests → Bell Trials to increase the difficulty of town battles. Embers stacks enemy damage until you Brace. Glass also halves armor and ignores block. Silence additionally seals healing and revival. Earn double, triple or quadruple battle gold, bonus XP and dust. Return to Normal at any time in town. Prepared story duels and Tower floors keep their own rules.

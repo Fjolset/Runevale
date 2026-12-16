@@ -61,3 +61,8 @@ s.sets[2]={hand:'crown'};assert(!canWear(2));wearSet(2);assert(!s.gear.hand);
 go();wearSet(0);assert(!s.gear.class);storeSet(0);assert.equal(s.sets[0].class,'mage')
 `,app);
 console.log('PASS: loadout switching, ownership validation, empty slots and battle lock')
+vm.runInContext(`
+s.run=null;s.home=true;s.wins=25;trialMenu();assert(box.innerHTML.includes('Activate Glass'));
+chooseTrial(2);assert(scene.innerHTML.includes('Glass'));go();assert.equal(s.run.trial,2);
+choices('spell');assert(box.innerHTML.includes('Kindling'));
+`,app);
