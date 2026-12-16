@@ -143,7 +143,7 @@ function drawArmory(message=''){
   <div class="shelf">${market===0?'<button class="relicLink" onclick="openArmory(5)">'+itemArt('eye')+'Relics · '+Object.keys(s.plans).length+'/16 blueprints</button>':''}${tabs()}<div class="tiles">${slots}</div></div>
  </div>
  <div class="foot">
- ${heroPage?`<button onclick="attributes()">Attributes${points(s)?' +'+points(s):''}</button><button onclick="rename()">Rename</button>${legacy?'<a href="legacy.html">Classic</a>':''}`:'<button onclick="hero()">Inventory</button>'}
+ ${heroPage?`<button onclick="openAttributes()">Attributes${points(s)?' +'+points(s):''}</button><button onclick="rename()">Rename</button>${legacy?'<a href="legacy.html">Classic</a>':''}`:'<button onclick="hero()">Inventory</button>'}
  ${market===0?'<button onclick="openArmory(4)">Forge</button>':'<button onclick="shop(0)">Blacksmith</button>'}
  <button onclick="closeBox()">Town</button></div>
  <div class="notice" role="status">${message|| (heroPage?'Level '+s.level+' · '+s.xp+' XP · '+(s.gear.class?nameOf(s.gear.class):'Untrained')+' · '+(s.gear.pet?nameOf(s.gear.pet):'No pet'):market===4?'Win battles with purchased gear or spells to earn dust.':'Select an item to inspect it.')}</div>`;

@@ -97,9 +97,9 @@ const shops=['Blacksmith','Arcanist','Tavern','Guild Hall'];
 function shop(i){openArmory(i)}
 function hero(){openArmory(-1)}
 function rename(){pop('Your name','Choose up to 13 characters.','<input id="nick" aria-label="Name" maxlength="13" value="'+safe(s.name)+'">'+button('Save','s.name=safe(document.getElementById(&quot;nick&quot;).value);refresh();hero()')+back())}
-function attributes(){
+function openAttributes(){
  pop('Attributes','Gain three points per level. Reset free before level 20.',
- ['Might','Finesse','Focus','Vitality'].map((n,i)=>button(n+' · '+s.stats[i],'s.stats['+i+']++;save();draw();attributes()',0,['+0.6 power','+0.2% critical chance','+0.8 magic power and mana every other point','+3 HP'][i],!points(s))).join('')+button('Reset · '+resetCost()+'g','s.gold-=resetCost();s.stats.fill(0);save();draw();attributes()',null,'',s.gold<resetCost()||!s.stats.some(Boolean))+button('Back to hero','hero()',3)+back(),points(s)+' left')
+ ['Might','Finesse','Focus','Vitality'].map((n,i)=>button(n+' · '+s.stats[i],'s.stats['+i+']++;save();draw();openAttributes()',0,['+0.6 power','+0.2% critical chance','+0.8 magic power and mana every other point','+3 HP'][i],!points(s))).join('')+button('Reset · '+resetCost()+'g','s.gold-=resetCost();s.stats.fill(0);save();draw();openAttributes()',null,'',s.gold<resetCost()||!s.stats.some(Boolean))+button('Back to hero','hero()',3)+back(),points(s)+' left')
 }
 const resetCost=()=>s.level<20?0:2*(8+Math.floor(s.level/2));
 function portraitOf(id){
