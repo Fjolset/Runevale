@@ -1,0 +1,82 @@
+.loot{display:block;width:52px;aspect-ratio:1;flex:none;background:url(items.webp) no-repeat;background-size:400% 400%;filter:drop-shadow(0 3px 2px #0007)}
+.loot.extra{background-image:url(magic.webp)}
+.actor .held,.actor .worn{position:absolute}
+.actor .held{width:53%;left:58%;top:-12%;transform:rotate(-11deg);transform-origin:22% 78%}
+.actor .worn{width:39%;left:10%;top:32%}
+dialog.armory{width:min(95vw,960px);max-width:96vw;max-height:94svh;padding:0 20px 10px;background:radial-gradient(ellipse at 30% 0%,#2b3a54,#10192b 74%);border-radius:11px;overflow:auto}
+.armory button{margin:0;justify-content:center;text-align:center;padding:5px 9px;min-height:40px;font-size:15px;line-height:1.13}
+.armory button:focus-visible{outline:2px solid #fff3ae;outline-offset:1px}
+.armory .cap,.cap b,.foot,.tabs,.slots,.itemInfo{display:flex;align-items:center;gap:8px}
+.armory .cap{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,#26354f,#141e32);margin:0 -20px 15px;padding:8px 18px;border-bottom:1px solid #98774c}
+.armory .cap h2{margin:0 auto 0 0;color:#ffe0a2;text-shadow:0 2px 3px #000;font-size:28px}
+.cap>.loot{width:42px}
+.cap b{font:bold 17px Georgia;color:#ffdd85;margin-right:12px}
+.cap b .loot,.cap b svg{width:26px;height:26px}
+.armory .cap button{width:40px;font-size:26px}
+.hall{display:grid;grid-template-columns:33% 1fr;grid-template-rows:auto 1fr;align-items:start;gap:12px 18px}
+.doll{grid-row:span 2}
+.portrait{background:linear-gradient(#14233e30,#131f3566),url(field.webp) center/cover;position:relative;overflow:hidden;border:1px solid #ceab6d;box-shadow:inset 0 0 26px #050817af;border-radius:7px;aspect-ratio:.96}
+.portrait .actor{left:6%;bottom:3%;width:82%}
+.portrait span{position:absolute;top:0;left:0;padding:6px 12px;border-radius:0 0 10px 0;background:#0a1325e8;color:#ffe29c;font:bold 13px Georgia}
+.slots{margin:10px 0}
+.armory .slots button{flex-direction:column;gap:3px;flex:1;background:radial-gradient(ellipse at top,#33435d,#121d2e);min-width:0}
+.slots .loot,.slots span{height:46px;width:46px;line-height:46px;font-size:30px;color:#ac9164}
+.slots small{margin:0}
+.readout{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;text-align:left;background:#0b1425;padding:7px 12px;border-radius:6px;border:1px solid #495268}
+.readout span{display:flex;justify-content:space-between;padding:6px 0;color:#b8c5da;font:14px Arial}
+.readout b{color:#ffebbe}
+.itemInfo{border:1px solid #725f43;border-radius:7px;background:linear-gradient(115deg,#101828,#1f304a);min-height:115px;padding:9px 14px;text-align:left;gap:14px}
+.itemInfo>.loot{width:78px}
+.itemInfo strong{font: bold 20px Georgia;color:#ffe2a9;display:block}
+.itemInfo small{font:12px Arial;color:#c2cfe3;display:block;margin:0 0 3px}
+.itemInfo p{font:14px/1.3 Arial;margin:4px 0}
+.delta{font:bold 13px Arial}
+.gain{color:#8ce4a9}.loss{color:#ff9b82}
+.armory .accept{width:130px;flex:none;margin-left:auto;min-height:48px}
+.armory .accept:disabled{opacity:.9;background:#252d3b;box-shadow:none;border-color:#857153;color:#f6dcb1}
+.tabs{gap:5px;margin-bottom:10px}
+.armory .tabs button{flex:1;font-size:14px;border-color:#48556d;color:#d9e3f2}
+.armory .tabs button[aria-pressed=true]{border-color:#f5cf81;color:#ffe5a0;background:linear-gradient(#75522a,#432e1f)}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.armory .tile,.vacant{background:radial-gradient(ellipse at 50% 25%,#354660,#101a2b 82%);flex-direction:column;gap:3px;min-height:115px;justify-content:space-between;padding:7px 3px;border:1px solid #596783;border-radius:6px;min-width:0;position:relative}
+.armory .tile[aria-pressed=true]{box-shadow:inset 0 0 0 1px #ffcf69,inset 0 0 25px #e6ac3b4d;border-color:#ffd479;background:radial-gradient(#53422e,#241f21)}
+.tile .loot{width:60px}
+.tile span{font-size:14px;color:#fcf1d8}
+.tile b{color:#ffcf69;font:bold 13px Arial}
+.tile .on{color:#7ee7aa}
+.vacant{background:#0b142586;border:1px dashed #485573}
+.armory .foot{margin-top:14px;border-top:1px solid #675634;padding-top:12px}
+.foot a{color:#f7d387;font-size:14px}
+.notice{color:#ced9eb;font:13px Arial;margin-top:8px}
+@media(max-width:760px){
+ dialog.armory{padding:0 9px 9px;max-height:94svh}
+ .armory .cap{margin:0 -9px 8px;padding:5px 7px;gap:5px}
+ .cap>.loot{width:27px}.armory .cap h2{font-size:clamp(16px,5vw,23px)}
+ .cap b{font-size:14px;gap:3px;margin:0 2px}.cap b svg,.cap b .loot{width:19px;height:19px}
+ .armory .cap button{min-height:36px;width:36px}
+ .hall{display:flex;flex-direction:column;gap:7px;align-items:stretch}
+ .doll{display:grid;grid-template-columns:41% 1fr;gap:5px}
+ .portrait{grid-row:span 2;aspect-ratio:auto}
+ .portrait span{font-size:11px;padding:4px 6px}
+ .portrait .actor{width:min(84%,127px);left:44%;transform:translateX(-50%);bottom:2%}
+ .slots{gap:4px;margin:0}
+ .slots .loot,.slots span{height:32px;width:32px;line-height:32px;font-size:20px}
+ .armory .slots button{padding:4px 0}.slots small{font-size:10px}
+ .readout{padding:3px 6px;gap:0 9px}.readout span{font-size:12px;padding:2px 0}
+ .itemInfo{min-height:85px;gap:6px;padding:6px}
+ .itemInfo>.loot{width:12%}.itemInfo strong{font-size:15px}.itemInfo small,.itemInfo p,.delta{font-size:11px}
+ .armory .accept{width:27%;font-size:13px;padding:4px}
+ .tabs,.tiles{gap:4px}.tabs{margin-bottom:6px}
+ .armory .tabs button{font: bold 12px Arial;min-height:39px;padding:3px}
+ .armory .tile,.vacant{min-height:81px;padding:4px 1px;gap:2px}
+ .tile .loot{width:min(12vw,55px)}.tile span{font-size:11px;line-height:1.1}.tile b{font-size:11px}
+ .armory .foot{gap:4px;margin-top:8px;padding-top:6px;flex-wrap:wrap}
+ .armory .foot button{font-size:13px;flex:1;padding:3px}.foot a{font-size:12px}
+ .notice{font-size:12px}
+}
+@media(max-width:480px){
+ .armory .foot button{min-width:42%;min-height:44px}
+ .foot a{order:1;width:100%;padding:5px}
+ .armory .tabs button{min-height:44px}
+ .itemInfo strong{overflow-wrap:anywhere}
+}

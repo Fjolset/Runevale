@@ -15,7 +15,7 @@ const icon=i=>'<svg viewBox="0 0 48 48" aria-hidden="true">'+art[i]+'</svg>'
 function tone(f,d=.16){if(s.mute)return;try{ctx??=new AudioContext();ctx.resume();let a=ctx.createOscillator(),g=ctx.createGain();a.connect(g);g.connect(ctx.destination);a.frequency.value=f;a.frequency.exponentialRampToValueAtTime(f*1.6,ctx.currentTime+d);g.gain.value=.055;g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+d);a.start();a.stop(ctx.currentTime+d)}catch{}}
 function bar(v,max,t){return '<div class="bar '+(t==='MP'?'m':'')+'"><i style="width:'+100*v/max+'%"></i><span>'+v+' / '+max+' '+t+'</span></div>'}
 function button(label,fn,i,small='',off=false,primary=false){return '<button '+(off?'disabled':'')+' class="'+(primary?'primary':'')+'" onclick="'+fn+'">'+(i==null?'':icon(i))+'<div>'+label+(small?'<small>'+small+'</small>':'')+'</div></button>'}
-function pop(title,body,buttons,tag='Runevale'){box.scrollTop=0;box.innerHTML='<div class="tag">'+tag.toUpperCase()+'</div><h2>'+title+'</h2><p>'+body+'</p>'+buttons;if(!box.open){if(box.showModal)box.showModal();else box.setAttribute('open','')}}
+function pop(title,body,buttons,tag='Runevale'){box.classList.remove('armory');box.scrollTop=0;box.innerHTML='<div class="tag">'+tag.toUpperCase()+'</div><h2>'+title+'</h2><p>'+body+'</p>'+buttons;if(!box.open){if(box.showModal)box.showModal();else box.setAttribute('open','')}}
 let s=fresh(),ctx,busy=false,legacy=false,local=true;
 try{
  const old=JSON.parse(localStorage.getItem('runevale2'));
@@ -35,8 +35,8 @@ function refresh(){closeBox();save();draw()}
 function avatar(gear=s.gear){
  const body=wares[gear.body]?.[5]||0;
  const hue=gear.body==='storm'?90:gear.body==='dusk'?225:0;
- const blade=gear.hand==='wand'?'<svg class="rod" viewBox="0 0 100 160"><path d="M25 154L65 32" stroke="#542f17" stroke-width="12"/><path d="M25 154L65 32" stroke="#e59c41" stroke-width="5"/><path d="M65 46L49 22 75 1 88 30Z" fill="#9283ff" stroke="#ffdc8a" stroke-width="4"/></svg>':gear.hand?icon(4).replace('<svg','<svg class="sword" style="filter:drop-shadow(0 1px 2px #112) hue-rotate('+({fang:100,sun:180,crown:155}[gear.hand]||0)+'deg);width:'+(gear.hand==='blade'?42:55)+'%"'):'';
- return '<div class="actor"><div class="body" style="background-position:'+body%2*100+'% '+Math.floor(body/2)*100+'%;filter:hue-rotate('+hue+'deg)"></div>'+blade+(gear.guard?icon(6).replace('<svg','<svg class="shield" style="filter:hue-rotate('+(gear.guard==='oak'?175:0)+'deg)"'):'')+'</div>'
+ return '<div class="actor"><div class="body" style="background-position:'+body%2*100+'% '+Math.floor(body/2)*100+'%;filter:hue-rotate('+hue+'deg)"></div>'+
+ (gear.hand?itemArt(gear.hand,'held'):'')+(gear.guard?itemArt(gear.guard,'worn'):'')+'</div>'
 }
 function draw(){
  const a=stats(s),r=s.run,home=s.home||!r;
@@ -91,45 +91,12 @@ function result(){
 function town(){s.home=true;s.result=null;refresh()}
 box.oncancel=e=>{if(s.result){e.preventDefault();town()}}
 const shops=['Blacksmith','Arcanist','Tavern','Guild Hall'];
-function shop(i){
- const list=Object.keys(wares).filter(k=>[['body','hand','guard'],['spell'],['bag'],['class','pet']][i].includes(wares[k][1]));
- pop(shops[i],['Preview gear or improve your equipped items.','Your first lesson awakens 12 mana.','Potions are used once and cost a turn.','Classes unlock at level 5. Pets unlock at level 10.'][i],
- (i===0?button('Forge','forge()',0,s.dust+' dust'):'')+list.map(k=>{
-  const [n,t,c,d]=wares[k],owned=s.owned.includes(k);
-  return button(n,"inspect('"+k+"',"+i+")",iconMap[t],(owned?s.gear[t]===k?'Equipped':'Owned':c+'g')+' · '+d)
- }).join('')+back(),s.gold+' gold');
- box.scrollTop=0
-}
-function inspect(k,i){
- const [n,t,c,d,cost,pow]=wares[k],owned=s.owned.includes(k),gear=['body','hand','guard'].includes(t),lv={class:5,pet:10}[t]||1;
- pop(n,(gear?'<div class="preview">'+avatar({...s.gear,[t]:k})+'</div>':'')+d+(t==='spell'?'<br>'+cost+' MP · '+pow+' base power':'')+(t==='bag'?'<br>In bag: '+(s.bag[k]||0):'')+(gear?'<br>Current: '+nameOf(s.gear[t]):''),
- (owned?t==='spell'?'':button(s.gear[t]===k?'Unequip':'Equip', "toggle('"+k+"')",iconMap[t]):button(lv>s.level?'Requires level '+lv:'Buy · '+c+'g',"purchase('"+k+"')",iconMap[t],s.gold<c?'Need '+(c-s.gold)+' more gold':t==='bag'?'Add to bag':t==='spell'?'Learn permanently':'Equip immediately',s.gold<c||lv>s.level,true))+button('Back to '+shops[i],'shop('+i+')')+back(),s.gold+' gold')
- box.scrollTop=0
-}
-function purchase(k){if(buy(s,k)){tone(650);refresh();$('status').textContent=nameOf(k)+' · '+wares[k][3]}}
-function toggle(k){
- if(s.run||!s.owned.includes(k))return;
- let slot=wares[k][1];if(s.gear[slot]===k)delete s.gear[slot];else s.gear[slot]=k;refresh();hero()
-}
-function forge(){
- const keys=[s.gear.hand,s.gear.body].filter(Boolean);
- pop('The forge',keys.length?'Spend dust and gold to permanently temper equipment.':'Equip a weapon or armor first.',
- keys.map(k=>{const r=s.rank[k]||0;return button(nameOf(k)+' +'+r,"temper('"+k+"')",0,r===5?'Max rank':(r+1)*3+' dust · '+(r+1)*8+'g · '+(wares[k][1]==='hand'?'+2 power':'+6 armor'),r===5||s.dust<3*(r+1)||s.gold<8*(r+1))}).join('')+button('Blacksmith','shop(0)')+back(),s.dust+' dust · '+s.gold+'g')
-}
-function temper(k){const n=(s.rank[k]||0)+1;if(n>5||s.dust<3*n||s.gold<8*n)return;s.rank[k]=n;s.dust-=3*n;s.gold-=8*n;save();draw();tone(500);forge()}
-function hero(){
- const a=stats(s);
- pop(safe(s.name),'<div class="preview">'+avatar()+'</div>Level '+s.level+' · '+s.wins+' wins · '+s.xp+' XP<br>'+a.hp+' HP · '+a.mp+' MP · '+a.hit+' power · '+a.armor+' armor<br>'+a.focus+' Focus · '+a.crit.toFixed(1)+'% critical chance',
- button('Attributes','attributes()',0,points(s)+' points available')+button('Equipment','gearMenu()',3,s.owned.filter(k=>wares[k][1]!=='spell').length+' pieces & bonds')+button('Rename hero','rename()',null)+(legacy?'<a style="display:block;color:#ffdb91;margin:15px" href="legacy.html">Open original save in the classic version</a>':'')+back(),nameOf(s.gear.class)==='None'?'Untrained':nameOf(s.gear.class))
- box.scrollTop=0
-}
+function shop(i){openArmory(i)}
+function hero(){openArmory(-1)}
 function rename(){pop('Your name','Choose up to 13 characters.','<input id="nick" aria-label="Name" maxlength="13" value="'+safe(s.name)+'">'+button('Save','s.name=safe(document.getElementById(&quot;nick&quot;).value);refresh();hero()')+back())}
-function gearMenu(){
- pop('Equipment','Tap a piece to equip or remove it. Only one per slot.',s.owned.filter(k=>wares[k][1]!=='spell').map(k=>button(nameOf(k),"toggle('"+k+"')",iconMap[wares[k][1]],(Object.values(s.gear).includes(k)?'Equipped · ':'')+wares[k][3])).join('')+button('Visit Blacksmith','shop(0)',6)+back())
-}
 function attributes(){
  pop('Attributes','Gain three points per level. Reset free before level 20.',
- ['Might','Finesse','Focus','Vitality'].map((n,i)=>button(n+' · '+s.stats[i],'s.stats['+i+']++;save();draw();attributes()',0,['+0.6 power','+0.2% critical chance','+0.8 magic power and mana every other point','+3 HP'][i],!points(s))).join('')+button('Reset · '+resetCost()+'g','s.gold-=resetCost();s.stats.fill(0);save();draw();attributes()',null,'',s.gold<resetCost()||!s.stats.some(Boolean))+back(),points(s)+' left')
+ ['Might','Finesse','Focus','Vitality'].map((n,i)=>button(n+' · '+s.stats[i],'s.stats['+i+']++;save();draw();attributes()',0,['+0.6 power','+0.2% critical chance','+0.8 magic power and mana every other point','+3 HP'][i],!points(s))).join('')+button('Reset · '+resetCost()+'g','s.gold-=resetCost();s.stats.fill(0);save();draw();attributes()',null,'',s.gold<resetCost()||!s.stats.some(Boolean))+button('Back to hero','hero()',3)+back(),points(s)+' left')
 }
 const resetCost=()=>s.level<20?0:2*(8+Math.floor(s.level/2));
 function journal(){
