@@ -1,6 +1,6 @@
 # Runevale development guide
 
-Read [docs/Runevale-GDD.md](docs/Runevale-GDD.md) before changing rules. Treat the Markdown as the editable design source. The root index.html and WebP files are the imported browser prototype. They intentionally predate the design.
+Read [docs/Runevale-GDD.md](docs/Runevale-GDD.md) before changing rules. Treat the Markdown as the editable design source. The imported baseline lives in legacy.html. Keep the two save formats separate.
 
 ## Product invariants for the redesign
 
@@ -11,8 +11,8 @@ Read [docs/Runevale-GDD.md](docs/Runevale-GDD.md) before changing rules. Treat t
 
 ## Next change
 
-Implement M1 from sections 2–6 and 21–22 in small reviewable commits. Keep imported saves isolated from new games. Establish seeded combat tests before expanding content. Separate data, combat rules, persistence and rendering incrementally. Avoid requiring external services for a local duel.
+Extend the playable Empty Hands milestone toward M2. Preserve the town-first loop and add coverage to tests/combat.cjs before expanding rule combinations.
 
 ## Verification
 
-Run the static prototype with python3 -m http.server 8000 from the root. Check town, Battle, an action, return, gear and reload at phone and desktop sizes. Add automated scenarios from section 22 alongside the implementation. State what was tested and what remains. Keep credentials, personal saves and deployment secrets out of Git. The hosted prototype has a separate release process.
+Run node tests/combat.cjs and serve the game with python3 -m http.server 8000 from the root. Check town, Battle, an action, return, gear and reload at phone and desktop sizes. Add automated scenarios from section 22 alongside the implementation. State what was tested and what remains. Keep credentials, personal saves and deployment secrets out of Git. The hosted prototype has a separate release process.

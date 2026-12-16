@@ -14,87 +14,37 @@
 .home #scene button.inn{left:70%}
 .home #scene button.shop:hover{background:radial-gradient(#ffe08430,transparent 70%);transform:none}
 @media(max-width:760px){.home #scene button.shop{width:24%}.home #scene button.inn{left:76%}}
+#scene{background:#436272 url(field.webp) center/cover}
+.actor,.monster{position:absolute;bottom:10%;width:32%;aspect-ratio:1;left:8%;filter:drop-shadow(0 5px 2px #30221970);isolation:isolate}
+.actor:before,.monster:before{content:'';position:absolute;left:9%;right:9%;bottom:1%;height:7%;border-radius:100%;background:#34211865;filter:blur(3px);z-index:-1}
+.body{position:absolute;inset:0;background:url(hero.webp) 0 0/200% 200%}
+.monster{left:auto;right:9%;width:27%;bottom:11%}
+.sprite{position:absolute;inset:0;background:url(foes.webp) 0 0/400% 400%;clip-path:inset(0 1.4% 2% 1.4%)}
+.actor svg.sword{position:absolute;left:63%;bottom:66%;width:47%;height:47%;filter:drop-shadow(1px 2px 2px black);transform:rotate(-18deg);transform-origin:10% 88%}
+.actor svg.shield{position:absolute;left:11%;top:33%;width:37%;height:37%}
+.actor svg.rod{position:absolute;left:61%;bottom:54%;width:40%;height:58%;overflow:visible}
+#intent{position:absolute;bottom:0;left:50%;transform:translateX(-50%);background:#10182def;padding:8px 19px;border:1px solid #deb575;border-radius:8px 8px 0 0;font:bold 15px Arial;white-space:nowrap;color:#fff4d5}
+#intent.hot{background:#681f13f5;color:#ffdd92}
+#xp{height:5px;background:#080e1a}#xp i{display:block;height:100%;background:#f2bb5f}
+.preview{position:relative;height:155px;background:linear-gradient(#19334d55,#14223840),url(field.webp) center/cover;border-radius:6px;margin:9px auto}
+.preview .actor{width:142px;left:calc(50% - 78px);bottom:5%}
+dialog button{text-align:left;justify-content:start;padding:9px 14px;min-height:44px}
+dialog button small{display:block;margin-top:3px;line-height:1.32}
+dialog h2{font-size:26px}dialog{padding:18px;scrollbar-color:#b38c54 #0f1725}
+dialog p{margin:8px 0;font:15px/1.45 Arial}
+dialog .x{position:sticky;top:0;z-index:2;float:right;width:38px;min-height:38px;justify-content:center;margin:0;padding:0;font:24px Arial}
+.dialogue{font-style:italic;color:#efcb8c}
+#actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}
+#actions button{height:72px}#actions small{font-size:12px}
+#msg{line-height:1.3}
+#gold{white-space:nowrap}
+#status{font:13px Arial;color:#ffd88a;text-align:center;margin-top:12px}
+@media(max-width:940px){#actions,.home #actions{grid-template-columns:repeat(3,1fr)}#actions button{height:auto;min-height:64px}#actions svg{width:26px;height:26px}#actions button{font-size:16px}}
+@media(max-width:760px){.actor{bottom:15%;left:5%;width:36%}.monster{bottom:15%;right:6%}#scene{aspect-ratio:1.65}#intent{font-size:12px;padding:6px 9px}#actions button{gap:4px;padding:8px 2px}header h1{font-size:clamp(17px,5.2vw,26px)}header{gap:5px}header button{min-height:40px}header>svg{width:27px}#log{min-height:54px}.home #log{justify-content:center}.home #turn{display:none}.home #msg{margin:auto}.home #scene{aspect-ratio:1.34}dialog{width:94vw;max-height:92svh}#actions small{font-size:11px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+#actions button{align-self:stretch;height:auto}
+@media(max-width:760px){#actions:has(>button:nth-child(4):last-child){grid-template-columns:repeat(2,1fr)}#actions button{flex-direction:row}#actions svg{width:21px;height:21px}.home #actions button{flex-direction:column}}
 </style>
-<main><header id="head"><h1>Runevale</h1><span>Open this game in Chrome or Safari with JavaScript enabled.</span></header><section><div id="hud"></div><div id="scene"></div><div id="log"><span id="turn"></span><span id="msg"></span></div><nav id="actions"></nav></section></main><dialog id="box"></dialog>
-<script>
-const $=id=>document.getElementById(id),scene=$('scene'),box=$('box')
-function closeBox(){if(box.close)box.close();else box.removeAttribute('open')}
-const art=[
-'<path fill="#e1ae55" d="M24 2L33 13 47 7 42 17 33 21 43 20 37 26 31 28 24 46 17 28 11 26 5 20 15 21 6 17 1 7 15 13Z"/><path fill="#3267b5" stroke="#fff1ae" d="M24 8L32 20 24 36 16 20Z"/><path fill="#8de5ff" d="M24 9V24L17 20Z"/>',
-'<circle cx="24" cy="24" r="19" fill="#d78a1c" stroke="#ffdf70" stroke-width="4"/><path fill="#fff49c" d="M24 9L34 24 24 39 14 24Z"/>',
-'<path fill="#f3d48f" d="M4 17H13L25 6V42L13 31H4Z"/><path d="M31 15Q40 24 31 33 M37 9Q51 24 37 39" stroke="#f3d48f" stroke-width="4" fill="none"/>',
-'<path fill="#bb713e" stroke="#f3ca79" stroke-width="3" d="M7 39V14Q7 7 24 7T41 14V39Q24 45 7 39Z"/><path fill="#754123" stroke="#ffdb8e" d="M5 13H43L38 25H10Z"/><path fill="gold" d="M20 20H28V29H20Z"/>',
-'<path fill="#e9f8ff" stroke="#7199c0" stroke-width="2" d="M12 30L34 5 46 2 43 14 18 36Z"/><path fill="#86b2de" d="M16 33L44 4 42 13 18 35Z"/><path stroke="#b36129" stroke-width="6" d="M4 44L16 32"/><path stroke="#ffcb58" stroke-width="5" d="M6 22L26 42M3 40L8 45"/>',
-'<path fill="#ae77ff" stroke="#efccff" stroke-width="2" d="M24 2L29 18 44 24 29 30 24 46 18 30 2 24 18 18Z"/><path fill="white" d="M24 12L27 21 36 24 27 27 24 36 21 27 12 24 21 21Z M38 1L40 7 46 9 40 11 38 17 36 11 30 9 36 7Z"/>',
-'<path fill="#4579b6" stroke="#ffda82" stroke-width="4" d="M24 4L42 11Q43 34 24 45Q5 34 6 11Z"/><path fill="#98d8ff" d="M24 9L11 14Q12 31 24 39Z"/>',
-'<path fill="#d7334d" stroke="#ffcfcd" stroke-width="3" d="M18 10H30V17A15 15 0 1 1 18 17Z"/><path fill="#ffb5ce" d="M11 26Q24 21 37 26L30 17H18Z"/><path stroke="#efb25e" stroke-width="7" d="M15 7H33"/><ellipse fill="white" cx="16" cy="31" rx="3" ry="5"/>',
-'<path fill="#ebcf90" d="M4 44V8H9V14H14V8H19V23H29V8H34V14H39V8H44V44H30V34Q24 24 18 34V44Z"/><path fill="#b85a38" d="M15 18L24 1 33 18Z"/>',
-'<path fill="#f3d48f" d="M4 17H13L25 6V42L13 31H4Z"/><path d="M31 17L45 31 M45 17L31 31" stroke="#f3d48f" stroke-width="4"/>']
-const icon=i=>'<svg viewBox="0 0 48 48" aria-hidden="true">'+art[i]+'</svg>'
-const foes=['Grove Drake','Frostfang','Ash King'],lands=['Elderwood','Winterpass','Cinderfall'],kits=['Dawnsteel','Emberguard','Stormweave'],effects=['Balanced • +10 health','Inferno • +6 damage','Arcane • +24 mana, +9 spell damage']
-let s={name:'Hero',gold:50,level:1,open:0,kit:0,owned:[0],pot:3,mute:false,wins:0},busy=false,ctx
-try{Object.assign(s,JSON.parse(localStorage.getItem('runevale1')))}catch{}
-const save=()=>{try{localStorage.setItem('runevale1',JSON.stringify(s))}catch{}}
-function tone(f,d=.16){if(s.mute)return;try{ctx??=new AudioContext();ctx.resume();let a=ctx.createOscillator(),g=ctx.createGain();a.connect(g);g.connect(ctx.destination);a.frequency.value=f;a.frequency.exponentialRampToValueAtTime(f*1.6,ctx.currentTime+d);g.gain.value=.055;g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+d);a.start();a.stop(ctx.currentTime+d)}catch{}}
-const hp=()=>78+s.level*12+(s.kit===0?10:0),mp=()=>36+(s.kit===2?24:0),power=()=>12+2*s.level+(s.kit===1?6:0),enemy=()=>s.maxE||[95,148,220][s.zone],heavy=()=>s.turn%[3,2,3][s.zone]===0
-function start(z,quick=false){closeBox();let maxE=quick?80+15*s.level+z*4:[95,148,220][z];Object.assign(s,{home:false,quick,maxE,zone:z,h:hp(),m:mp(),e:maxE,turn:1,result:'',note:['A grove drake blocks the road to Runevale.','Frostfang prowls the ruins of the second seal.','The Ash King raises his axe. The final seal awaits.'][z]});if(quick)s.note='A wild encounter! '+foes[z]+' stands in your way.';draw();save()}
-function bar(v,max,t){return '<div class="bar '+(t==='MP'?'m':'')+'"><i style="width:'+100*v/max+'%"></i><span>'+v+' / '+max+' '+t+'</span></div>'}
-function button(label,fn,i,small='',off=false,primary=false){return '<button '+(off?'disabled':'')+' class="'+(primary?'primary':'')+'" onclick="'+fn+'">'+(i==null?'':icon(i))+'<div>'+label+(small?'<small>'+small+'</small>':'')+'</div></button>'}
-function randomBattle(){
-const pool=[0,1,2].filter(i=>i!==s.lastRandom)
-s.lastRandom=pool[Math.floor(Math.random()*pool.length)]
-tone(290);start(s.lastRandom,true)
-}
-function town(){closeBox();s.home=true;draw();save()}
-function resume(){s.home=false;draw();save()}
-function tavern(){pop('The Golden Stag','A health potion restores up to 55 HP. You have '+s.pot+' in your bag and '+s.gold+' gold.',button('Buy potion · 10 gold','buy()',7,'',s.gold<10)+back(),'Tavern')}
-function square(){
-scene.dataset.bg='town';scene.style.background=''
-scene.innerHTML=button('Battle','randomBattle()',4,'',false,true)+'<button class="shop" onclick="gear()" aria-label="Visit the blacksmith" title="Blacksmith"></button><button class="shop inn" onclick="tavern()" aria-label="Visit the tavern" title="Tavern"></button>'
-$('turn').textContent='Town square'
-$('msg').textContent=s.name+' · Lv '+s.level+' · '+kits[s.kit]
-$('actions').innerHTML=button('Campaign','campaign()',8,s.open+' / 3 seals')+button('Blacksmith','gear()',6,'Buy & equip')+button('Tavern','tavern()',7,s.pot+' potions')+button('Hero','hero()',3,'View stats')+(s.turn&&!s.result?button('Resume','resume()',4,foes[s.zone]):'')
-}
-function draw(){
-document.querySelector('section').classList.toggle('home',!!s.home)
-$('head').innerHTML=icon(0)+'<h1>Runevale</h1><div id="gold" class="row">'+icon(1)+s.gold+'</div>'+button('Gear','gear()',3,'',busy)+'<button aria-label="Toggle sound" onclick="s.mute=!s.mute;save();tone(440);this.innerHTML=icon(s.mute?9:2)">'+icon(s.mute?9:2)+'</button>'
-if(s.home)return square();
-$('hud').innerHTML='<div class="panel"><div class="name">'+s.name+'<small>LV '+s.level+'</small></div>'+bar(s.h,hp(),'HP')+bar(s.m,mp(),'MP')+'</div><div id="place">✦ &nbsp; '+lands[s.zone]+' &nbsp; ✦</div><div class="panel" style="align-self:start"><div class="name">'+foes[s.zone]+'<small>LV '+(s.quick?s.level:[1,2,4][s.zone])+'</small></div>'+bar(s.e,enemy(),'HP')+'</div>'
-let bg='url('+(s.kit===1?'red':'')+(s.zone?'world':'forest')+'.webp) center '+(s.zone===2?'bottom':'top')+' / 100% '+(s.zone?'200%':'100%')
-if(scene.dataset.bg!==bg+s.kit){scene.dataset.bg=bg+s.kit;scene.style.background=bg;scene.innerHTML=s.kit===2?'<div style="position:absolute;inset:0;background:'+bg+';filter:hue-rotate(65deg) saturate(1.6);clip-path:polygon(0 29%,17% 39%,24% 40%,40% 29%,25% 60%,28% 80%,15% 72%,0 86%)"></div>':'';for(let i=0;i<19;i++){let b=document.createElement('i');b.className='spark';b.style.cssText='left:'+Math.random()*98+'%;top:'+(20+Math.random()*78)+'%;animation-delay:-'+Math.random()*5+'s';scene.append(b)}}
-$('turn').textContent='Turn '+s.turn
-$('msg').textContent=s.note+(heavy()&&!busy&&!s.result?' Heavy attack incoming!':'')
-$('actions').innerHTML=[['Attack','Strike'],['Magic','Cast a spell'],['Guard','+12 MP'],['Potion',s.pot+' left'],['Town','Travel'],['Hero','Stats']].map(([n,t],i)=>button(n,'act('+i+')',[4,5,6,7,8,3][i],t,busy||i===3&&(!s.pot||s.h===hp()),i===0)).join('')
-}
-function pop(title,body,buttons,tag='Runevale'){box.innerHTML='<div class="tag">'+tag.toUpperCase()+'</div><h2>'+title+'</h2><p>'+body+'</p>'+buttons;if(!box.open){if(box.showModal)box.showModal();else box.setAttribute('open','')}}
-const back=()=>button(s.home?'Back to town':'Back to battle','closeBox()')
-box.oncancel=e=>{if(s.result&&!s.home){e.preventDefault();town()}}
-function gear(){pop('Equipment','Choose a set to wear in battle. You have '+s.gold+' gold.',kits.map((n,i)=>button(n+(s.kit===i?' ✓':s.owned.includes(i)?'':' · '+[0,50,45][i]+' gold'),'equip('+i+')',[6,4,5][i],effects[i],s.kit===i||!s.owned.includes(i)&&s.gold<[0,50,45][i])).join('')+back(),'Armory')}
-function equip(i){if(!s.owned.includes(i)){s.gold-=[0,50,45][i];s.owned.push(i)}s.kit=i;s.h=Math.min(s.h,hp());s.m=Math.min(s.m,mp());if(s.turn===1&&!s.result){s.h=hp();s.m=mp()}save();draw();tone(530);if(s.result)town();else closeBox()}
-function campaign(){pop('The Three Seals','Break the three seals to free the valley.<br>'+s.open+' / 3 seals broken · '+s.gold+' gold<br>Each journey starts with full health and mana.',lands.map((n,i)=>button(n,'start('+i+')',4,i>s.open?'Locked':foes[i]+(i<s.open?' • Cleared':''),i>s.open,i===s.open)).join('')+back(),'Campaign')}
-function buy(){s.gold-=10;s.pot++;save();draw();tavern();tone(620)}
-function hero(){pop(s.name,'Level '+s.level+' · '+s.wins+' victories<br>'+kits[s.kit]+' · '+power()+'–'+(power()+5)+' damage<br>Each victory grants one level up to level 10.<br>Guard blocks most damage and restores mana.','<input id="rename" maxlength="13" aria-label="Hero name" value="'+s.name+'">'+button('Save name','renameHero()')+back(),'Knight')}
-function renameHero(){let n=$('rename').value.replace(/[^\p{L}0-9 -]/gu,'').trim();if(n)s.name=n;draw();save();closeBox()}
-function act(i){if(busy||s.result)return
-if(i===4)return town()
-if(i===5)return hero()
-if(i===1)return pop('Spellbook','Mana remaining: '+s.m+' / '+mp(),button('Firebolt','fight(1)',5,'12 MP · Strong against Frostfang',s.m<12)+button('Ice lance','fight(6)',5,'12 MP · Strong against the Ash King',s.m<12)+button('Mend','fight(7)',7,'8 MP · Restore 40 health',s.m<8||s.h===hp())+back())
-fight(i)}
-function flash(x,n,col){let el=document.createElement('b');el.className='hit';el.style.left=x+'%';el.style.color=col;el.textContent=n;scene.append(el);setTimeout(()=>el.remove(),900);scene.animate([{filter:'brightness(1.25)'},{filter:'brightness(1)'}],{duration:270})}
-const pause=t=>new Promise(r=>setTimeout(r,t))
-async function fight(i){if(busy||s.result)return;closeBox();busy=true
-let d=0
-if(i===2){s.m=Math.min(mp(),s.m+12);s.note='You raise your shield.';flash(18,'Guard','#9fe8ff')}
-else if(i===3||i===7){if(i===3)s.pot--;else s.m-=8;let heal=Math.min(hp()-s.h,i===3?55:40);s.h+=heal;s.note='You recover '+heal+' HP.';flash(18,'+'+heal,'#aaffaf')}
-else{d=power()+Math.floor(Math.random()*6);if(i){s.m-=12;d+=12+(s.kit===2?9:0)+((i===1&&s.zone===1||i===6&&s.zone===2)?9:0)}
-s.e=Math.max(0,s.e-d);s.note=['Your blade','Firebolt','','','','','Ice lance'][i]+' hits for '+d+'.';flash(71,'−'+d,i===6?'#90eeff':'#ffe099')}
-tone(i?450:180);draw();await pause(640)
-if(s.e){let dmg=(s.quick?9+s.level*2:[11,15,20][s.zone])+Math.floor(Math.random()*4);if(heavy())dmg*=3;if(i===2)dmg=Math.ceil(dmg*.12)
-s.h=Math.max(0,s.h-dmg);s.note+=' '+foes[s.zone]+' deals '+dmg+'.';tone(80);flash(18,'−'+dmg,'#ffb2a1');s.turn++;draw();await pause(350)}
-busy=false
-if(!s.e||!s.h){s.result=s.e?'lost':'won';if(!s.e){if(!s.quick)s.open=Math.max(s.open,s.zone+1);s.gold+=s.quick?25:35+15*s.zone;s.wins++;s.level=Math.min(10,s.level+1);tone(720,.5)}}
-save();draw();if(s.result)finish()}
-function finish(){let won=s.result==='won';pop(won?!s.quick&&s.zone===2?'Runevale is free!':'Victory!':'Defeated',won?foes[s.zone]+' falls. You earn '+(s.quick?25:35+s.zone*15)+' gold.<br>Hero level '+s.level+' · '+s.open+' / 3 seals broken.':'The villagers bring you home. Your gold and gear are safe.',button('Return to town','town()',8,'',false,true)+(s.quick?button('Random battle','randomBattle()',4):button('Fight again','start('+s.zone+')',4)),lands[s.zone])}
-if(s.home===undefined){s.h??=hp();s.m??=mp();if(s.turn===1&&s.e===enemy()&&!s.result)s.turn=0;town()}
-else{draw();if(s.result&&!s.home)finish()}
-</script></html>
+<main><header id="head"><h1>Runevale</h1><span>Open this game in Chrome or Safari with JavaScript enabled.</span></header><section><div id="hud"></div><div id="scene"></div><div id="log" aria-live="polite"><span id="turn"></span><span id="msg"></span></div><nav id="actions"></nav><div id="xp"></div></section><div id="status" role="status"></div></main><dialog id="box"></dialog>
+<script src="engine.js"></script><script src="game.js"></script></html>

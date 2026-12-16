@@ -1,17 +1,20 @@
-# Runevale
+# Runevale · Empty Hands
 
-An English-language, turn-based browser RPG built around one town square and one **Battle** button.
+[Play in your browser](https://runedal-magnus-rpg.flowyglint128.chatgpt.site/) · [Design document](docs/Runevale-GDD.md) · [Development](AGENTS.md)
 
-## Run locally
+Start with Punch and Brace. Choose Battle in town. Spend your first eight gold on a blade, vest or Spark. Buy gear and magic to widen the encounter pool. Use Hero to equip items and assign points, Journal to pin enemies, and Quests to collect bounties or enter the Tower.
 
-From the repository root, run `python3 -m http.server 8000` and open [localhost:8000](http://localhost:8000/). No packages, credentials or account required. Saves use browser storage per origin. A local save is separate from the hosted game.
+## Development
 
-## Design and implementation
+Serve the root with `python3 -m http.server 8000` and open [localhost:8000](http://localhost:8000). Run `node tests/combat.cjs` with a modern Node release. No external dependencies.
 
-- [Game design document](docs/Runevale-GDD.md)
-- [Development guide](AGENTS.md)
-- [Hosted prototype](https://runedal-magnus-rpg.flowyglint128.chatgpt.site/)
+- engine.js contains the seeded encounter director, catalog, progression and turn resolution.
+- game.js contains shop and quest interactions, rendering and browser persistence.
+- index.html loads both scripts. The main game uses town, field, hero and foes WebP assets.
+- legacy.html opens the original prototype with its separate runevale1 save. The new game uses runevale2. Saves are local to a browser and origin.
 
-The imported prototype is a historical baseline. It has starter gear, instant magic, a level 10 cap, three opponents and a location-based campaign. The GDD supersedes those rules for future work. First milestone: empty inventory, earned spells and one town encounter pool.
+## Scope
 
-GitHub is the development source. The currently hosted prototype has a separate deployment process. A push here does not publish to the live site.
+This playable milestone includes 16 encounters, 12 equipment designs, two consumables, six spells, five passive classes, three pets, eleven bounties, weapon and armor upgrades, a level 100 cap and an endless challenge. The design document describes the larger target. Story campaigns, talent trees, cloud saves and the expanded catalog remain future work.
+
+GitHub and the public deployment are separate. Pushing a commit does not automatically publish it.
