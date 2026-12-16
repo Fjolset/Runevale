@@ -41,3 +41,48 @@ for(let id=16;id<32;id++){
  assert(!buy(hero,key));assert.deepEqual(JSON.parse(JSON.stringify(hero)).plans,hero.plans);
 }
 console.log('PASS: 16 hunts, guaranteed blueprints, commissions and reward persistence')
+const {schools,train,study,available,resetTree,rankOf}=require('../engine.js');
+for(const c of Object.keys(schools)){
+ const h=fresh(50);h.gold=10000;
+ assert(!study(h,c));assert(!buy(h,c));h.level=5;assert(buy(h,c));
+ assert(!train(h,0));assert(!resetTree(h));assert.equal(available(h),0);
+ h.wins=60;h.pin=8;h.pity=7;begin(h);
+ assert(!study(h,c));assert(!action(h,'signature'));h.run.e=1;action(h,'hit');
+ assert.equal(h.marks[c],3);assert(!action(h,'hit'));assert.equal(h.marks[c],3);
+ h.home=true;assert(study(h,c));assert(!study(h,c));
+ h.marks[c]=9;h.pin=16;h.pity=7;begin(h);h.run.e=1;action(h,'hit');
+ assert.equal(available(h),1);assert(h.result.talent);h.home=true;
+ assert(!train(h,1));assert(train(h,0));assert(!train(h,0));
+ h.marks[c]=300;assert.equal(available(h),29);
+ for(let i of [0,1,4,2,5,3]){
+  for(let n=rankOf(h,i);n<5;n++)assert(train(h,i));
+  assert(!train(h,i));
+ }
+ assert.equal(available(h),0);assert(!train(h,7));
+ begin(h);assert(!resetTree(h));assert(action(h,'signature'));assert(!action(h,'signature'));
+ const saved=JSON.parse(JSON.stringify(h));assert.equal(rankOf(saved,3),5);
+ h.run=null;h.home=true;assert(resetTree(h));assert.equal(available(h),30);
+ h.gear={};assert.equal(available(h),0);begin(h);assert(!action(h,'signature'))
+}
+console.log('PASS: class mastery, prerequisites, spending limit, techniques, resets and switching')
+const {pledge,finishChapter}=require('../engine.js');
+const story=fresh(33);
+assert(!finishChapter(story));story.wins=3;assert(finishChapter(story));assert(!finishChapter(story));
+story.level=12;story.gold=1000;story.wins=55;assert(!pledge(story));
+for(const key of ['crown','dusk','aegis'])assert(buy(story,key));
+story.stats=[12,0,0,21];
+for(const id of [8,9,10,8,9,10]){
+ assert(pledge(story));assert(pledge(story));assert(!story.pledged);assert(pledge(story));
+ begin(story);assert.equal(story.run.id,id);assert(!pledge(story));
+ if(id===10){
+  story.run.h=1;action(story,'hit');assert(!story.result.won);begin(story,'retry');assert.equal(story.run.cracks,0)
+ }
+ for(let turn=0;turn<40&&story.run;turn++){
+  const r=story.run,m=intent(story);
+  action(story,r.mirror||m.heavy?'brace':'hit');
+ }
+ assert(story.result?.won,'story victory '+id);assert(story.result.seal);
+ assert(!finishChapter(story));story.home=true;assert(finishChapter(story));assert(!finishChapter(story));
+}
+assert.equal(story.chapter,7);assert(!pledge(story));assert(!story.gear.class);
+console.log('PASS: story gates, retries, three seals and echoes without a class')

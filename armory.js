@@ -140,7 +140,7 @@ function drawArmory(message=''){
    <div class="readout">${Object.entries(statNames).map(([key,title])=>`<span>${title} <b>${+a[key].toFixed(1)}${key==='crit'?'%':''}</b></span>`).join('')}<span>Wins <b>${s.wins}</b></span></div>
   </div>
   <div class="inspect" aria-live="polite">${detail(selection)}</div>
-  <div class="shelf">${market===0?'<button class="relicLink" onclick="openArmory(5)">'+itemArt('eye')+'Relics · '+Object.keys(s.plans).length+'/16 blueprints</button>':''}${tabs()}<div class="tiles">${slots}</div></div>
+  <div class="shelf">${market===3||heroPage?trainingLink():''}${market===0?'<button class="relicLink" onclick="openArmory(5)">'+itemArt('eye')+'Relics · '+Object.keys(s.plans).length+'/16 blueprints</button>':''}${tabs()}<div class="tiles">${slots}</div></div>
  </div>
  <div class="foot">
  ${heroPage?`<button onclick="openAttributes()">Attributes${points(s)?' +'+points(s):''}</button><button onclick="rename()">Rename</button>${legacy?'<a href="legacy.html">Classic</a>':''}`:'<button onclick="hero()">Inventory</button>'}
@@ -149,4 +149,59 @@ function drawArmory(message=''){
  <div class="notice" role="status">${message|| (heroPage?'Level '+s.level+' · '+s.xp+' XP · '+(s.gear.class?nameOf(s.gear.class):'Untrained')+' · '+(s.gear.pet?nameOf(s.gear.pet):'No pet'):market===4?'Win battles with purchased gear or spells to earn dust.':'Select an item to inspect it.')}</div>`;
  if(!box.open){if(box.showModal)box.showModal();else box.setAttribute('open','')}
  box.scrollTop=message?0:oldScroll;
+}
+
+const schoolIcons={
+ warrior:['vest','oak','sting','steel','blade','antler','fang','lion'],
+ mage:['shell','wand','wing','eye','skull','spark','ice','comet'],
+ ranger:['feather','antler','claw','sting','heart','finch','lynx','lion'],
+ necro:['heart','wing','dusk','phoenix','skull','siphon','fang','eye'],
+ paladin:['moss','aegis','mend','sun','crown','wick','phoenix','comet']
+};
+function trainingLink(){
+ const c=s.gear.class;
+ return `<button class="relicLink" onclick="openTraining()">${itemArt(c||'book')}Training Hall · ${c?nameOf(c)+(available(s)?' +'+available(s):''):'Classes & talents'}</button>`
+}
+function openTraining(c=s.gear.class||'warrior',message=''){
+ if(!s.home||s.run||!schools[c])return;
+ const [lesson,left,right]=schools[c],active=c===s.gear.class,owned=s.owned.includes(c);
+ const marks=s.marks[c]||0,free=available(s,c),earned=Math.floor(marks/10);
+ const [skill,price,desc]=lesson;
+ const tabs=Object.keys(schools).map(k=>`<button aria-pressed="${c===k}" aria-label="${nameOf(k)}" onclick="openTraining('${k}')">${itemArt(k)}<span>${k==='necro'?'Necro':nameOf(k)}</span></button>`).join('');
+ const branches=[left,right].map((branch,b)=>{
+  const cards=nodes[c].slice(b*4,b*4+4).map(([name,key,value],row)=>{
+   const i=b*4+row,n=rankOf(s,i,c),locked=active?lockedTalent(s,i):'Preview',can=active&&!locked&&free>0;
+   return `<button class="node ${n?'learned':''}" ${can?'':'disabled'} onclick="changeTalent(${i})">
+    ${itemArt(schoolIcons[c][i])}<span><strong>${name}</strong><small>+${value*n}${n<5?' → +'+value*(n+1):''} ${effectNames[key]}</small>
+    <b>${n}/5 · ${locked||(can?'Train +1':'Need a point')}</b></span></button>`
+  }).join('');
+  return '<div class="branch"><h3>'+branch[0]+'</h3>'+cards+'</div>'
+ }).join('');
+ const action=!active?`<button onclick="openArmory(3,'${c}')">${owned?'Equip in Guild':'Guild · Lv 5 · 60g'}</button>`:
+ s.lessons[c]?'<b>Learned</b>':`<button class="primary" onclick="learnTechnique()" ${s.gold<price?'disabled':''}>Learn · ${price}g</button>`;
+ const scroll=message?box.scrollTop:0;
+ box.classList.add('armory');
+ box.innerHTML=`<div class="cap">${itemArt('book')}<h2>Training Hall</h2><b>${icon(1)} ${s.gold}</b><button aria-label="Close" onclick="closeBox()">×</button></div>
+ <div class="academy"><div class="tabs">${tabs}</div>
+ <div class="lesson">${itemArt(c)}<div><strong>${skill}</strong> · Once per duel<small>${desc}</small></div>${action}</div>
+ <div class="marks"><strong>${nameOf(c)} · ${active?'Active':owned?'Inactive':'Preview'}</strong><b>${free} point${free===1?'':'s'} left</b></div>
+ <progress max="10" value="${marks===300?10:marks%10}"></progress>
+ <div role="status">${message||(marks===300?'Mastered':marks+' / 300 marks · '+(10-marks%10)+' to next point · Boss +3 · Win +1')}</div>
+ <div class="tree">${branches}</div>
+ <p>Train the talent above each new row and spend 5, 12 and 22 points in total. Choose one final talent. Only your equipped class gains marks and grants bonuses.</p>
+ <div class="foot"><button onclick="openArmory(3,'${c}')">Guild</button><button onclick="confirmRetrain()" ${active&&earned>free?'':'disabled'}>Reset free</button><button onclick="hero()">Hero</button><button onclick="closeBox()">Town</button></div></div>`;
+ if(!box.open)box.showModal();
+ box.scrollTop=scroll
+}
+function changeTalent(i){
+ if(!train(s,i))return;
+ save();draw();tone(520);openTraining(s.gear.class,nodes[s.gear.class][i][0]+' · Rank '+rankOf(s,i)+' / 5')
+}
+function learnTechnique(){
+ if(!study(s,s.gear.class))return;
+ save();draw();tone(660);openTraining(s.gear.class,'Technique learned. Use it once per duel.')
+}
+function confirmRetrain(){
+ pop('Reset '+nameOf(s.gear.class)+' talents?','Return spent talent points for free. Keep all marks, attributes and purchased techniques.',
+ button('Return points','if(resetTree(s)){save();draw();openTraining()}',8)+button('Cancel','openTraining()'))
 }

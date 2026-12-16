@@ -88,3 +88,53 @@ dialog.armory{width:min(95vw,960px);max-width:96vw;max-height:94svh;padding:0 20
 .loot.prize{width:58px}
 .bestiary .sample{width:min(17vw,104px);margin:0}
 @media(min-width:780px){.bestiary{grid-template-columns:repeat(6,1fr)}}
+.academy{font:14px/1.35 Arial;color:#dae4ee}
+.academy .tabs button{flex-direction:column;min-width:0;padding:5px 0;font:14px Georgia;gap:3px}
+.academy .tabs .loot{width:42px}
+.academy .lesson,.academy .marks{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:10px}
+.lesson{padding:10px;border:1px solid #9a7946;background:linear-gradient(100deg,#40334a,#151d31);border-radius:8px}
+.lesson div{flex:1}
+.lesson button{width:auto;flex:none}
+.academy strong,.academy h3{color:#ffe0a2;font:bold 17px Georgia}
+.academy small{display:block;color:#d0daea;font:14px/1.25 Arial;margin:4px 0}
+.academy .marks{margin-top:12px}
+.academy b{color:#9fe7cf}
+.academy progress{display:block;accent-color:#e4b75e;width:100%;height:13px;margin:6px 0}
+.academy [role=status]{text-align:center;min-height:20px}
+.tree{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.branch{display:grid;grid-template-rows:auto repeat(4,1fr);gap:10px;background:linear-gradient(#223a52,transparent);border-radius:9px}
+.branch:last-child{background:linear-gradient(#473447,transparent)}
+.branch h3{text-align:center;margin:10px 0 0}
+.academy button.node{position:relative;width:100%;text-align:left;justify-content:flex-start;background:#142336;border:1px solid #e8ba73;gap:12px;padding:8px;opacity:1}
+.node:before{content:'';position:absolute;left:50%;width:2px;height:10px;top:-11px;background:#a3885e}
+.academy button.node:disabled{background:#101a2d;border-color:#485976;filter:none}
+.academy button.node.learned{background:linear-gradient(115deg,#174445,#132735);border-color:#69d5ac}
+.node b{font: bold 12px Arial}
+.node:disabled b{color:#bbbdcd}
+.node:not(:disabled) b{color:#ffdc84}
+.academy p{font-size:13px}
+@media(max-width:620px){
+ .academy .tabs button{font:10px Arial;overflow-wrap:anywhere}
+ .academy .tabs .loot{width:30px}
+ .academy,.academy small,.academy p,.academy button.node b{font-size:11px}
+ .academy strong,.academy h3{font-size:14px}
+ .tree{gap:6px}
+ .academy button.node{flex-direction:column;gap:3px;text-align:center;padding:5px 2px}
+ .academy .loot{width:31px}
+ .lesson{padding:6px;gap:5px}
+ .lesson>.loot{display:none}
+ .academy .lesson button{width:85px;font-size:13px}
+ #actions:has(>button:nth-child(6)) button{flex-direction:column;font-size:14px}
+}
+.home #scene button.chronicle{top:3%;bottom:auto;left:50%;width:max-content;max-width:65%;border:1px solid #efc678;font: bold clamp(13px,2vw,18px) Georgia;letter-spacing:0;padding:4px 11px;background:linear-gradient(#35283be8,#171834f5);gap:5px;min-height:40px}
+.chronicle .loot{width:30px}
+.home #scene[data-sky=dusk]{background-image:linear-gradient(180deg,#fa72377a,#4c226880),url(town.webp)}
+.home #scene[data-sky=aurora]{background-image:linear-gradient(115deg,#17185380 4%,#29f8b96b 22%,#6029aa82 38%,#34d9d877 50%,#251e5d77 73%,#e4935570),url(town.webp)}
+.story{display:grid;grid-template-columns:1fr 32%;gap:16px}
+.story article{background:radial-gradient(ellipse at top,#364764,#141924 80%);padding:16px;border:1px solid #8a7246;border-radius:8px;text-align:center}
+.story article p{margin:14px auto;max-width:50ch}
+.story article h2{color:#ffe0a2;margin:5px auto 15px}
+.story article button,.story aside button{margin:4px auto;min-height:46px;width:100%}
+.story aside button{text-align:left;justify-content:start;padding-left:14px}
+.story aside button[aria-pressed=true]{border-color:#f5cf81;color:#ffe5a0;background:linear-gradient(#75522a,#432e1f)}
+@media(max-width:650px){.story{display:block}.story article{padding:9px}.story article p{font-size:14px}.story article h2{font-size:21px}.story aside{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:8px}.story aside button{font-size:13px;margin:0;padding:5px}}

@@ -91,17 +91,138 @@ function unlockPlan(s,id){
  const key=relics[id-16];if(!key||s.plans[key])return;
  if(s.kills[id]>=3||roll(s,100)<35){s.plans[key]=true;s.result.plan=key}
 }
-const fresh=(seed=Date.now())=>({name:'Hero',gold:0,xp:0,level:1,stats:[0,0,0,0],plans:{},owned:[],gear:{},bag:{},wins:0,kills:{},seen:{},last:[],seed:seed>>>0,run:null,result:null,home:true,mute:false,pin:null,pity:0,floor:0,dust:0,rank:{},claims:[],discover:0});
+// Each column has four tiers. Ranks are saved per license, not per hero level.
+const schools={
+ warrior:[
+  ['Shield Rush',24,'Strike for power + 10 + block and Brace on the same turn.'],
+  ['Vanguard','Vigor','hp',6,'Bulwark','block',2,'Riposte','counter',3,'Iron Will','guardHeal',3],
+  ['Ravager','Heavy Hand','hit',2,'Momentum','opening',5,'Cleave','finish',4,'Red Line','rage',8]],
+ mage:[
+  ['Arc Relay',30,'Deal 14 + Focus damage and recover 8 MP.'],
+  ['Conduit','Deep Well','mp',3,'Channel','channel',1,'Spell Leech','drain',1,'Overflow','full',8],
+  ['Elementalist','Insight','focus',2,'Firebrand','fire',4,'Cold Snap','ice',5,'Resonance','repeat',6]],
+ ranger:[
+  ['Mark Quarry',24,'Strike for your power. Your next damaging attack deals 50% more.'],
+  ['Tracker','Keen Eye','crit',3,'Ambush','opening',5,'Cull','finish',4,'Deadeye','critical',10],
+  ['Falconer','Trailcraft','hp',5,'Bond','pet',4,'Talon','counter',3,'Wild Hunt','pack',7]],
+ necro:[
+  ['Raise Echo',36,'Deal 12 + Focus damage and recover half the damage as HP.'],
+  ['Binder','Blood Pact','hp',6,'Siphon','drain',1,'Grave Mail','armor',4,'Last Breath','lowHeal',3],
+  ['Gravecaller','Dark Study','focus',2,'Night Song','night',5,'Reaper','finish',4,'Soul Hunger','rage',8]],
+ paladin:[
+  ['Sun Oath',30,'Brace and restore 18 HP. Mark the enemy for 50% more damage on the next hit.'],
+  ['Warden','Fortitude','hp',6,'Bastion','block',2,'Mercy','guardHeal',2,'Retribution','counter',6],
+  ['Dawnbringer','Radiance','hit',2,'Kindle','fire',4,'First Light','opening',6,'Judgment','judgment',8]]
+};
+const effectNames={
+ hp:'max HP',block:'block',counter:'damage on Brace',guardHeal:'HP on Brace',hit:'power',
+ opening:'damage on turn one',finish:'damage vs foes at half HP or less',rage:'damage below half HP',
+ mp:'MP with magic',channel:'MP on Brace',drain:'HP on damaging hits',full:'spell damage at full MP',
+ focus:'Focus',fire:'fire damage',ice:'Needle Ice damage',repeat:'damage on consecutive damaging spells',
+ crit:'% crit chance (65% cap)',critical:'damage on critical hits',pet:'power with a pet',
+ pack:'damage with a pet on even turns',armor:'armor',lowHeal:'HP per turn below half HP',
+ night:'Nightfall damage',judgment:'damage after Brace'
+};
+const nodes={};
+for(const [key,school] of Object.entries(schools)){
+ nodes[key]=school.slice(1).flatMap(branch=>[1,4,7,10].map(i=>branch.slice(i,i+3)));
+}
+const rankOf=(s,i,c=s.gear.class)=>s.talents?.[c]?.[i]||0;
+function available(s,c=s.gear.class){
+ return Math.floor((s.marks?.[c]||0)/10)-(s.talents?.[c]||[]).reduce((a,b)=>a+b,0)
+}
+function bonus(s,key){
+ const row=nodes[s.gear.class];
+ if(!row)return 0;
+ const i=row.findIndex(n=>n[1]===key);
+ return i<0?0:rankOf(s,i)*row[i][2]
+}
+function lockedTalent(s,i){
+ const c=s.gear.class, tier=i%4,need=[0,5,12,22][tier];
+ if(!c||!s.owned.includes(c)||!Number.isInteger(i)||i<0||i>7)return 'Equip a class';
+ if(rankOf(s,i)>=5)return 'Max rank';
+ if(tier===3&&rankOf(s,i===3?7:3))return 'Other capstone chosen';
+ if(tier&&!rankOf(s,i-1))return 'Train '+nodes[c][i-1][0];
+ if((s.talents?.[c]||[]).reduce((a,b)=>a+b,0)<need)return 'Spend '+need+' total';
+ return ''
+}
+function train(s,i){
+ if(s.run||!s.home||lockedTalent(s,i)||available(s)<1)return false;
+ const tree=s.talents[s.gear.class]??=Array(8).fill(0);
+ tree[i]++;return true
+}
+function resetTree(s){
+ const c=s.gear.class;
+ if(s.run||!s.home||!s.talents[c]?.some(Boolean))return false;
+ delete s.talents[c];return true
+}
+function study(s,c){
+ if(!schools[c]||s.run||!s.home||s.gear.class!==c||!s.owned.includes(c)||s.lessons[c]||s.gold<schools[c][0][1])return false;
+ s.gold-=schools[c][0][1];s.lessons[c]=true;return true
+}
+function earnMarks(s,boss){
+ const c=s.gear.class;
+ if(!c)return;
+ const old=s.marks[c]||0,next=Math.min(300,old+(boss?3:1));
+ s.marks[c]=next;s.result.marks=next-old;s.result.talent=Math.floor(next/10)>Math.floor(old/10)
+}
+
+const storyFoes=[null,8,9,10,8,9,10];
+const chapterGold=[10,30,45,75,90,110,160];
+function canPledge(s){
+ const id=storyFoes[s.chapter];
+ return !!id&&s.home&&!s.run&&!s.seal&&eligible(s).includes(id)
+}
+function pledge(s){
+ if(!canPledge(s))return false;
+ s.pledged=!s.pledged;return true
+}
+function finishChapter(s){
+ if(!s.home||s.run||s.chapter>=storyFoes.length)return false;
+ if(s.chapter===0?s.wins<3:!s.seal)return false;
+ s.gold+=chapterGold[s.chapter++];s.pledged=false;s.seal=false;
+ if(s.chapter===7)s.sky='aurora';
+ return true
+}
+function sealTurn(r,move,brace,dmg){
+ if(!r.story)return dmg;
+ if(r.id===8){
+  if(r.open)dmg*=2;
+  r.open=false;
+  if(move.name==='Verdant breath'){
+   r.breaths++;r.open=brace
+  }
+  if(r.breaths<2)dmg=Math.min(dmg,Math.max(0,r.e-1))
+ }
+ if(r.id===9&&!r.dispelled){
+  const limit=Math.ceil(r.max*.4);
+  if(r.mirror){
+   if(brace){r.dispelled=true;r.mirror=false}
+   return 0
+  }
+  if(r.e-dmg<=limit){r.mirror=true;dmg=r.e-limit}
+ }
+ if(r.id===10&&r.cracks<2){
+  if(move.name==='Crownfall'){
+   r.heat=0;
+   if(brace)r.cracks++
+  }else if(dmg&&!brace)r.heat++;
+  if(r.cracks<2)dmg=Math.min(Math.ceil(dmg/2),Math.max(0,r.e-1))
+ }
+ return dmg
+}
+
+const fresh=(seed=Date.now())=>({name:'Hero',gold:0,xp:0,level:1,stats:[0,0,0,0],chapter:0,pledged:false,seal:false,sky:"day",marks:{},lessons:{},talents:{},plans:{},owned:[],gear:{},bag:{},wins:0,kills:{},seen:{},last:[],seed:seed>>>0,run:null,result:null,home:true,mute:false,pin:null,pity:0,floor:0,dust:0,rank:{},claims:[],discover:0});
 function roll(s,n){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return Math.floor(s.seed*n/4294967296)}
 function stats(s){
  const {relic:t,hand:h,body:b,guard:g,pet:p,class:c}=s.gear,[str,agi,foc,vit]=s.stats,l=s.level;
  const magic=s.owned.some(k=>wares[k][1]==='spell');
- return {hp:40+(t==="heart"?24:t==="skull"?-12:0)+4*(l-1)+3*vit+(b==='dusk'?18:0)+(p==='moss'?20:0),
- mp:magic?12+(t==="shell"?8:0)+Math.floor(foc/2)+(c==='mage'?6:0):0,
- hit:Math.round((h?wares[h][4]:6+Math.floor((l-1)/4))+(t==='claw'?4:0)+.6*str+(c==='warrior'?6:0)+(p==='lynx'?5:0)+(s.rank[h]||0)*2),
- armor:(t==="frost"?10:0)+(wares[b]?.[4]||0)+(s.rank[b]||0)*6,block:(t==="frost"?7:0)+(wares[g]?.[4]||0),
- focus:foc+(t==="skull"?20:0)+(h==='wand'?4:0)+(b==='storm'?8:0)+(c==='mage'?10:0),
- crit:Math.min(65,(t==="feather"?15:0)+agi*.2+(c==='ranger'?25:0))};
+ return {hp:40+bonus(s,'hp')+(t==="heart"?24:t==="skull"?-12:0)+4*(l-1)+3*vit+(b==='dusk'?18:0)+(p==='moss'?20:0),
+ mp:magic?12+bonus(s,'mp')+(t==="shell"?8:0)+Math.floor(foc/2)+(c==='mage'?6:0):0,
+ hit:Math.round(bonus(s,'hit')+(p?bonus(s,'pet'):0)+(h?wares[h][4]:6+Math.floor((l-1)/4))+(t==='claw'?4:0)+.6*str+(c==='warrior'?6:0)+(p==='lynx'?5:0)+(s.rank[h]||0)*2),
+ armor:bonus(s,'armor')+(t==="frost"?10:0)+(wares[b]?.[4]||0)+(s.rank[b]||0)*6,block:bonus(s,'block')+(t==="frost"?7:0)+(wares[g]?.[4]||0),
+ focus:foc+bonus(s,'focus')+(t==="skull"?20:0)+(h==='wand'?4:0)+(b==='storm'?8:0)+(c==='mage'?10:0),
+ crit:Math.min(65,bonus(s,'crit')+(t==="feather"?15:0)+agi*.2+(c==='ranger'?25:0))};
 }
 const need=s=>10*(s.level+3),points=s=>3*(s.level-1)-s.stats.reduce((a,b)=>a+b,0);
 function buy(s,k){
@@ -121,32 +242,46 @@ function begin(s,mode='normal'){
  let id;
  if(mode==='retry'&&s.result&&!s.result.won)return Object.assign(s,{home:false,run:s.result.initial,result:null});
  if(mode==='tower'&&(s.wins<10||novice))return;
- if(mode==='tower'&&(s.floor+1)%5===0)id=legends[Math.floor(s.floor/5)%legends.length];
+ const story=mode==='normal'&&s.pledged&&canPledge(s);
+ if(story){id=storyFoes[s.chapter];s.pledged=false}
+ else if(mode==='tower'&&(s.floor+1)%5===0)id=legends[Math.floor(s.floor/5)%legends.length];
  else if(pool.includes(s.pin)&&(s.pity>=7||roll(s,100)<20))id=s.pin;
  else if(unseen.length&&(s.discover>=4||roll(s,100)<40))id=unseen[roll(s,unseen.length)];
  else id=pool[roll(s,pool.length)];
  const scale=novice?0:Math.min(s.level-1,99),tower=mode==='tower'?s.floor+1:0;
- const max=monsters[id][1]+scale*3+tower*7;
+ const echo=story&&s.chapter>=4;
+ const max=monsters[id][1]+scale*3+tower*7+(echo?80:0);
  let a=stats(s);
- s.run={id,turn:1,max,e:max,h:a.hp,m:a.mp,tower,scale,cd:0,mark:false,note:monsters[id][0]+' answers the bell.'};
+ s.run={id,story,echo,breaths:0,heat:0,cracks:0,turn:1,max,e:max,h:a.hp,m:a.mp,tower,scale,cd:0,mark:false,note:monsters[id][0]+' answers the bell.'};
  s.home=false;s.result=null;
 }
 function intent(s,brace=false,chill=false){
- const r=s.run,a=stats(s),moves=monsters[r.id][3].split('|'),[name,value]=moves[(r.turn-1)%moves.length].split(':');
- const heavy=+value>=12,raw=+value?+value+Math.floor(r.scale*.62+r.tower*.9):0;
+ const r=s.run,a=stats(s),moves=monsters[r.id][3].split('|');
+ const cycle=r.story&&r.id===10&&r.cracks<2?(r.heat>=3?2:(r.turn-1)%2):(r.turn-1)%moves.length;
+ const [name,value]=moves[cycle].split(':');
+ const heavy=+value>=12,raw=+value?+value+(r.echo?6:0)+Math.floor(r.scale*.62+r.tower*.9):0;
  let hit=Math.round(raw*(40+4*s.level)/(40+4*s.level+a.armor)*(brace?.25:1)*(chill?.8:1));
  return {name,heavy,hit:Math.max(0,hit-(brace?a.block:0))};
 }
 function action(s,k){
  const r=s.run;if(!r||s.home)return false;
- const a=stats(s),g=s.gear,w=wares[k],brace=k==='brace',move=intent(s,brace,k==='ice');
- const relic=g.relic;
+ const a=stats(s),g=s.gear,w=wares[k],sig=k==='signature',c=g.class,
+  brace=k==='brace'||sig&&(c==='warrior'||c==='paladin'),move=intent(s,brace,k==='ice');
+ const relic=g.relic,spell=w?.[1]==='spell'&&k!=='mend',full=r.m===a.mp;
+ if(sig&&(!c||!s.lessons[c]||r.used))return false;
  let dmg=0,heal=0,label='',crit=false;
- if(k==='hit'){
+ if(sig){
+  r.used=true;label=schools[c][0][0];
+  if(c==='warrior')dmg=a.hit+10+a.block;
+  if(c==='mage'){dmg=14+a.focus;r.m+=8}
+  if(c==='ranger')dmg=a.hit;
+  if(c==='necro')dmg=12+a.focus;
+  if(c==='paladin')heal=18;
+ }else if(k==='hit'){
   dmg=a.hit+(g.hand==='fang'&&r.e<=r.max/2?5:0);label=g.hand?'Strike':'Punch';
   if(g.hand==='sun')r.m+=2;if(g.hand==='crown')heal=3;
   if(r.id===4&&r.turn%3===2)move.hit+=3;
- }else if(brace){label='Brace';r.m+=3;if(g.class==='paladin')heal=5;if(g.body==='ember')dmg=4}
+ }else if(brace){label='Brace'}
  else if(w?.[1]==='spell'&&s.owned.includes(k)&&r.m>=w[4]){
   if(k==='mend'&&(r.cd||r.h===a.hp))return false;
   label=w[0];r.m-=w[4];
@@ -159,12 +294,27 @@ function action(s,k){
   }
  }else if(w?.[1]==='bag'&&s.bag[k]>0){s.bag[k]--;heal=w[4];label=w[0];if(k==='elixir')r.m+=8}
  else return false;
+ const low=r.h<a.hp/2;
+ if(low)heal+=bonus(s,'lowHeal');
  if(brace){
+  r.m+=3+bonus(s,'channel');
+  heal+=bonus(s,'guardHeal')+(c==='paladin'?5:0);
+  dmg+=bonus(s,'counter')+(g.body==='ember'?4:0);
   if(relic==='cap')heal+=4;
   dmg+=({Venom:10,Pounce:18,Thunder:20})[move.name]||0;
  }
  if(dmg&&!brace){
   const fire=k==='spark'||k==='comet';
+  if(r.turn===1)dmg+=bonus(s,'opening');
+  if(r.e<=r.max/2)dmg+=bonus(s,'finish');
+  if(low)dmg+=bonus(s,'rage');
+  if(r.braced)dmg+=bonus(s,'judgment');
+  if(g.pet&&r.turn%2===0)dmg+=bonus(s,'pack');
+  if(fire)dmg+=bonus(s,'fire');
+  if(k==='ice')dmg+=bonus(s,'ice');
+  if(k==='siphon')dmg+=bonus(s,'night');
+  if(spell&&full)dmg+=bonus(s,'full');
+  if(spell&&r.casting)dmg+=bonus(s,'repeat');
   if(relic==='lion'&&k==='hit'&&r.h<a.hp/2)dmg+=15;
   if(relic==='antler'&&r.turn===1&&k==='hit')dmg*=2;
   if(relic==='wick'&&fire)dmg+=12;
@@ -177,10 +327,16 @@ function action(s,k){
   if(!dmg)heal=0;
  }
  if(dmg&&!brace){
-  crit=roll(s,1000)<a.crit*10;dmg=Math.round(dmg*(crit?(relic==='sting'?2:1.5):1)*(r.mark?1.5:1));r.mark=k==='shock';
+  crit=roll(s,1000)<a.crit*10;dmg=Math.round(dmg*(crit?(relic==='sting'?2:1.5):1)*(r.mark?1.5:1));r.mark=k==='shock'||sig&&c==='ranger';
+  if(crit)dmg+=bonus(s,'critical');
+  if(sig&&c==='necro')heal+=Math.floor(dmg/2);
+  heal+=bonus(s,'drain');
   if(relic==='wing')heal+=2;
   if(g.class==='necro')heal+=3;
  }
+ dmg=sealTurn(r,move,brace,dmg);
+ if(sig&&c==='paladin')r.mark=true;
+ r.braced=brace;r.casting=spell&&dmg>0;
  r.e=Math.max(0,r.e-dmg);r.h=Math.min(a.hp,r.h+heal);r.m=Math.min(a.mp,r.m);
  const incoming=r.e?move.hit:0;r.h=Math.max(0,r.h-incoming);
  const recovery=['Drain','Tithe'].includes(move.name)?incoming:move.name==='Regrow'?6:move.name==='Rekindle'?15:0;
@@ -196,17 +352,18 @@ function action(s,k){
 function resolveFight(s){
  const r=s.run,id=r.id,won=!r.e,boss=legends.includes(id),a=stats(s);
  let gold=0,xp=0,dust=0,level=s.level;
- s.result={won,id,tower:r.tower,initial:{...r,revived:false,h:a.hp,m:a.mp,e:r.max,turn:1,mark:false,cd:0,note:'Another chance.'}};
+ s.result={won,id,tower:r.tower,initial:{...r,breaths:0,open:false,mirror:false,dispelled:false,heat:0,cracks:0,used:false,braced:false,casting:false,revived:false,h:a.hp,m:a.mp,e:r.max,turn:1,mark:false,cd:0,note:'Another chance.'}};
  if(won){
   gold=(8+Math.floor(s.level/2))*(boss?4:1)+r.tower*2;xp=boss?30:10;dust=s.owned.length?(boss?4:1):0;
   if(s.gear.relic==='coin')gold+=Math.floor(gold/4);
   if(s.gear.relic==='scarab')dust+=2;
   s.gold+=gold;s.xp+=xp;s.dust+=dust;s.wins++;s.kills[id]=(s.kills[id]||0)+1;
-  unlockPlan(s,id);
+  if(r.story)s.seal=s.result.seal=true;
+  unlockPlan(s,id);earnMarks(s,boss);
   s.floor=Math.max(s.floor,r.tower);s.pity=id===s.pin?0:s.pity+1;
   while(s.level<100&&s.xp>=need(s)){s.xp-=need(s);s.level++}
  }
  s.last=[...s.last,id].slice(-3);s.discover=s.seen[id]?s.discover+1:0;s.seen[id]=true;
  Object.assign(s.result,{gold,xp,dust,levels:s.level-level});s.run=null;
 }
-if(typeof module!=='undefined')module.exports={fresh,action,begin,buy,stats,eligible,wares,monsters,intent};
+if(typeof module!=='undefined')module.exports={fresh,action,begin,buy,stats,eligible,wares,monsters,intent,schools,train,study,available,resetTree,rankOf,pledge,finishChapter};
