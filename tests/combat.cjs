@@ -23,7 +23,21 @@ for(let i=0;i<100000;i++){
  assert(s.result.won)
 }
 assert.equal(s.level,100);assert.equal(eligible(s).length,4);
-for(let k in wares){assert(buy(s,k));if(wares[k][1]!=='bag')assert(!buy(s,k))}
-assert.equal(eligible(s).length,16)
+for(let k in wares){if(wares[k][1]==='relic')continue;assert(buy(s,k));if(wares[k][1]!=='bag')assert(!buy(s,k))}
+assert.equal(eligible(s).length,32)
 for(let i=0;i<100;i++){begin(s);assert(s.run);action(s,'brace');assert(s.run.turn===2);s.run=null}
 console.log('PASS: all novice duels, purchases, mana, reload, 100000 battles, level cap and gear.')
+const relics=Object.keys(wares).filter(k=>wares[k][1]==='relic');
+assert.equal(relics.length,16);
+for(let id=16;id<32;id++){
+ const hero=fresh(id);hero.gold=10000;hero.wins=100;
+ buy(hero,'blade');const key=relics[id-16];assert(!buy(hero,key));
+ for(let n=0;n<3;n++){
+  hero.pin=id;hero.pity=7;hero.last=[];begin(hero);assert.equal(hero.run.id,id);
+  hero.run.e=1;action(hero,'hit');assert(hero.result.won);
+  const gold=hero.gold;assert(!action(hero,'hit'));assert.equal(hero.gold,gold);
+ }
+ assert(hero.plans[key]);assert(buy(hero,key));assert.equal(hero.gear.relic,key);
+ assert(!buy(hero,key));assert.deepEqual(JSON.parse(JSON.stringify(hero)).plans,hero.plans);
+}
+console.log('PASS: 16 hunts, guaranteed blueprints, commissions and reward persistence')

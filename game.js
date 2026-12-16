@@ -19,7 +19,7 @@ function pop(title,body,buttons,tag='Runevale'){box.classList.remove('armory');b
 let s=fresh(),ctx,busy=false,legacy=false,local=true;
 try{
  const old=JSON.parse(localStorage.getItem('runevale2'));
- if(old?.stats&&old?.gear)s=old;
+ if(old?.stats&&old?.gear)s={...s,...old,plans:old.plans||{}};
  legacy=!!localStorage.getItem('runevale1');
 }catch{local=false}
 const nameOf=k=>wares[k]?.[0]||'None';
@@ -36,7 +36,7 @@ function avatar(gear=s.gear){
  const body=wares[gear.body]?.[5]||0;
  const hue=gear.body==='storm'?90:gear.body==='dusk'?225:0;
  return '<div class="actor"><div class="body" style="background-position:'+body%2*100+'% '+Math.floor(body/2)*100+'%;filter:hue-rotate('+hue+'deg)"></div>'+
- (gear.hand?itemArt(gear.hand,'held'):'')+(gear.guard?itemArt(gear.guard,'worn'):'')+'</div>'
+ (gear.hand?itemArt(gear.hand,'held'):'')+(gear.guard?itemArt(gear.guard,'worn'):'')+(gear.relic?itemArt(gear.relic,'charm'):'')+'</div>'
 }
 function draw(){
  const a=stats(s),r=s.run,home=s.home||!r;
@@ -49,14 +49,15 @@ function draw(){
   scene.innerHTML=button('Battle',"go()",4,'',false,true)+'<button class="shop" onclick="shop(0)" aria-label="Visit the blacksmith"></button><button class="shop inn" onclick="shop(2)" aria-label="Visit the tavern"></button>';
   $('turn').textContent='Town square';
   $('msg').textContent=safe(s.name)+'  ·  Lv '+s.level+'  ·  '+(s.level===100?'MAX':s.xp+' / '+need(s)+' XP')+'  ·  '+s.wins+' wins';
-  $('actions').innerHTML=button('Blacksmith','shop(0)',6,'Gear & forge')+button('Arcanist','shop(1)',5,'Learn spells')+button('Tavern','shop(2)',7,'Supplies')+button('Guild','shop(3)',0,'Classes & pets')+button('Journal','journal()',3,Object.keys(s.kills).length+' / 16 foes')+button('Quests','quests()',8,'Bounties & Tower');
-  if(local)$('status').textContent=!s.owned.length?tips[+!!s.wins]:points(s)?points(s)+' stat points available. Open Hero to assign them.':s.pin!==null?'Hunting '+monsters[s.pin][0]:'';
+  $('actions').innerHTML=button('Blacksmith','shop(0)',6,'Gear & forge')+button('Arcanist','shop(1)',5,'Learn spells')+button('Tavern','shop(2)',7,'Supplies')+button('Guild','shop(3)',0,'Classes & pets')+button('Journal','journal()',3,Object.keys(s.kills).length+' / '+monsters.length+' foes')+button('Quests','quests()',8,'Bounties & Tower');
+  if(local)$('status').textContent=!s.owned.length?tips[+!!s.wins]:s.pin!==null?'Hunting '+monsters[s.pin][0]:points(s)?points(s)+' stat points available. Open Hero to assign them.':'';
   if(s.result&&!s.home)result();
   return
  }
  const id=r.id,m=monsters[id],move=intent(s);
+ if(local)$('status').textContent=m[4]||'';
  $('hud').innerHTML='<div class="panel"><div class="name">'+safe(s.name)+'<small>LV '+s.level+'</small></div>'+bar(r.h,a.hp,'HP')+(a.mp?bar(r.m,a.mp,'MP'):'')+'</div><div id="place">'+(r.tower?'Floor '+r.tower:'Turn '+r.turn)+'</div><div class="panel" style="align-self:start"><div class="name">'+m[0]+'<small>'+(r.mark?'MARKED':legends.includes(id)?'BOSS':'')+'</small></div>'+bar(r.e,r.max,'HP')+'</div>';
- scene.innerHTML=avatar()+'<div class="monster" style="width:'+(legends.includes(id)?32:id<4?23:28)+'%"><div class="sprite" style="background-position:'+id%4*100/3+'% '+[0,32.6,65.8,100][Math.floor(id/4)]+'%"></div></div><div id="intent" class="'+(move.heavy?'hot':'')+'">'+(move.heavy?'⚠ Heavy • ':'Next • ')+move.name+' · '+move.hit+' dmg'+(id===4&&r.turn%3===2?' + thorns':'')+'</div>';
+ scene.innerHTML=avatar()+'<div class="monster" style="width:'+(legends.includes(id)?32:id<4?23:28)+'%">'+portraitOf(id)+'</div><div id="intent" class="'+(move.heavy?'hot':'')+'">'+(move.heavy?'⚠ Heavy • ':'Next • ')+move.name+' · '+move.hit+' dmg'+(id===4&&r.turn%3===2?' + thorns':'')+'</div>';
  $('turn').textContent=(r.tower?'F'+r.tower+' · ':'')+'Turn '+r.turn;
  $('msg').textContent=r.note;
  $('actions').innerHTML=button(s.gear.hand?'Attack':'Punch',"play('hit')",s.gear.hand?4:null,a.hit+' damage',busy,true)+button('Brace',"play('brace')",6,'Take '+intent(s,true).hit+(a.mp?' · +3 MP':' damage'),busy)+(a.mp?button('Magic',"choices('spell')",5,r.m+' MP',busy):'')+(Object.values(s.bag).some(Boolean)?button('Items',"choices('bag')",7,'Use one',busy):'')+button('Town','retreat()',8,'Retreat',busy);
@@ -84,10 +85,12 @@ async function play(k){
  }finally{busy=false;draw()}
 }
 function result(){
- const t=s.result;
- pop(t.won?'Victory!':'Defeated',monsters[t.id][0]+(t.won?' defeated.<br>+'+t.gold+' gold · +'+t.xp+' XP'+(t.dust?' · +'+t.dust+' dust':'')+(t.levels?'<br>Level up! Assign points in Hero.':'')+(!s.owned.length?'<br>Spend 8 gold on a blade, vest or Spark.':''):' won this duel. Rest and try again.'),
- button('Return to town','town()',8,'',false,true)+button(t.won?'Battle again':'Retry',t.won?"go('normal')":"go('retry')",4)+(t.tower&&t.won?button('Next floor',"go('tower')",0):''),'The town bell')
+ const t=s.result,key=relics[t.id-16];
+ const reward=t.plan?itemArt(key,'prize')+'Blueprint discovered · '+nameOf(key):t.won&&key&&!s.plans[key]?'<br>'+nameOf(key)+' blueprint · '+s.kills[t.id]+'/3 wins':'';
+ pop(t.won?'Victory!':'Defeated',monsters[t.id][0]+(t.won?' defeated.<br>+'+t.gold+' gold · +'+t.xp+' XP'+(t.dust?' · +'+t.dust+' dust':'')+(t.levels?'<br>Level up! Assign points in Hero.':'')+(!s.owned.length?'<br>Spend 8 gold on a blade, vest or Spark.':''):' won this duel. Rest and try again.')+reward,
+ (t.plan?button('Visit Blacksmith','visitPlan()',6,'Craft for '+wares[key][2]+'g'):'')+button('Return to town','town()',8,'',false,true)+button(t.won?'Battle again':'Retry',t.won?"go('normal')":"go('retry')",4)+(t.tower&&t.won?button('Next floor',"go('tower')",0):''),'The town bell')
 }
+function visitPlan(){const key=s.result.plan;town();openArmory(5,key)}
 function town(){s.home=true;s.result=null;refresh()}
 box.oncancel=e=>{if(s.result){e.preventDefault();town()}}
 const shops=['Blacksmith','Arcanist','Tavern','Guild Hall'];
@@ -99,21 +102,49 @@ function attributes(){
  ['Might','Finesse','Focus','Vitality'].map((n,i)=>button(n+' · '+s.stats[i],'s.stats['+i+']++;save();draw();attributes()',0,['+0.6 power','+0.2% critical chance','+0.8 magic power and mana every other point','+3 HP'][i],!points(s))).join('')+button('Reset · '+resetCost()+'g','s.gold-=resetCost();s.stats.fill(0);save();draw();attributes()',null,'',s.gold<resetCost()||!s.stats.some(Boolean))+button('Back to hero','hero()',3)+back(),points(s)+' left')
 }
 const resetCost=()=>s.level<20?0:2*(8+Math.floor(s.level/2));
-function journal(){
- pop('Bestiary','Defeat a foe five times to favor it in future battles.',monsters.map(([n,,unlock,pattern],id)=>{
-  let seen=s.seen[id],kills=s.kills[id]||0;
-  return button(seen?n+' · '+kills+' wins':'Unknown · '+unlock+' wins required','s.pin=s.pin==='+id+'?null:'+id+';s.pity=0;save();draw();journal()',legends.includes(id)?0:null,seen?(s.pin===id?'Hunting · tap to clear':kills>=5?'Tap to hunt':pattern.split('|').map(m=>m.split(':')[0]).join(' → ')):'Awaiting discovery',kills<5)
- }).join('')+back(),'Archive')
+function portraitOf(id){
+ const row=Math.floor(id%16/4),y=id>=16?row*100/3:[0,32.6,65.8,100][row];
+ return `<span class="sprite" style="${id>=16?'background-image:url(wild.webp);':''}background-position:${id%4*100/3}% ${y}%"></span>`
+}
+function journal(mode=0){
+ const ids=eligible(s);
+ const cards=monsters.map(([name,,wins],id)=>{
+  const key=relics[id-16],ready=ids.includes(id);
+  if(mode===1&&!key||mode===2&&!legends.includes(id))return '';
+  const label=s.pin===id?'Hunting':key&&s.plans[key]?'Plan found':ready?(s.kills[id]||0)+' wins':wins+' wins needed';
+  return `<button class="tile" aria-pressed="${s.pin===id}" onclick="huntInfo(${id},${mode})"><div class="sample">${portraitOf(id)}</div><span>${name}</span><b>${label}</b></button>`
+ }).join('');
+ pop('Journal','','');
+ box.classList.add('armory');
+ box.innerHTML=`<div class="cap">${itemArt('book')}<h2>Bestiary</h2><b>${Object.keys(s.kills).length} / ${monsters.length}</b><button aria-label="Close" onclick="closeBox()">×</button></div>
+ <div class="tabs">${['All foes','Blueprints','Bosses'].map((n,i)=>`<button aria-pressed="${mode===i}" onclick="journal(${i})">${n}</button>`).join('')}</div>
+ <div class="tiles bestiary">${cards}</div><div class="foot"><button onclick="openArmory(5)">Relics</button><button onclick="closeBox()">Town</button></div>`;
+}
+function huntInfo(id,mode=1){
+ const [name,,wins,moves,tip]=monsters[id],key=relics[id-16],kills=s.kills[id]||0;
+ const locked=!eligible(s).includes(id),active=s.pin===id;
+ const reason=locked&&!s.owned.length?'Buy gear or magic first':locked?'Requires '+wins+' total wins':!key&&kills<5?'Defeat this foe 5 times':'';
+ const plan=key?itemArt(key,'prize')+'<b>'+nameOf(key)+'</b> · '+wares[key][3]+'<br>'+(s.plans[key]?'Blueprint found':'35% per win · guaranteed on win 3'):'';
+ pop(name,'<span class="sample">'+portraitOf(id)+'</span>'+moves.split('|').map(m=>m.split(':')[0]).join(' → ')+'<br>'+(tip||'')+plan,
+ button(active?'Stop hunting':reason||'Hunt with Battle','trackFoe('+id+')',4,active?'':reason?'':'Raises encounter chance from town',!!reason&&!active,true)+
+ (key?button('View relic',"openArmory(5,'"+key+"')",6):'')+button('Journal','journal('+mode+')',3)+back(),kills+' wins')
+}
+function trackFoe(id){
+ s.pin=s.pin===id?null:id;s.pity=0;refresh()
 }
 function tasks(){return [
  ['The lost chime',s.wins,3,12],['Student of fire',+s.owned.includes('spark'),1,8],
  ['Collector',s.owned.length,5,20],['Ten bells',s.wins,10,30],
- ...legends.map((id,i)=>['Defeat '+monsters[id][0],s.kills[id]||0,1,25*(i+1)]),
+ ...legends.slice(0,4).map((id,i)=>['Defeat '+monsters[id][0],s.kills[id]||0,1,25*(i+1)]),
  ['Tower climber',s.floor,5,80],['Master hunter',Object.keys(s.kills).length,16,150],
- ['Hundredfold',s.wins,100,250]]}
+ ['Hundredfold',s.wins,100,250],
+ ...legends.slice(4).map((id,i)=>['Defeat '+monsters[id][0],s.kills[id]||0,1,125+25*i]),
+ ['Apprentice smith',Object.keys(s.plans).length,1,20],
+ ['Relic collector',relics.filter(k=>s.owned.includes(k)).length,8,200],
+ ['Full bestiary',Object.keys(s.kills).length,monsters.length,500]]}
 function quests(){
  pop('Noticeboard','Each bounty pays once. Ring the bell with Battle to find your targets.',
  button('Endless Tower',"go('tower')",8,s.wins<10?'Unlock at 10 wins':!s.owned.length?'Buy gear or magic first':'Enter floor '+(s.floor+1),s.wins<10||!s.owned.length)+tasks().map(([n,a,b,g],i)=>button(n,'claim('+i+')',1,s.claims.includes(i)?'Claimed':Math.min(a,b)+' / '+b+' · '+(a>=b?'Claim ':'')+g+'g',s.claims.includes(i)||a<b)).join('')+back(),'Runevale')
 }
 function claim(i){const [,a,b,g]=tasks()[i];if(a<b||s.claims.includes(i))return;s.claims.push(i);s.gold+=g;save();draw();tone(600);quests()}
-draw();save();
+save();draw();

@@ -80,3 +80,11 @@ dialog.armory{width:min(95vw,960px);max-width:96vw;max-height:94svh;padding:0 20
  .armory .tabs button{min-height:44px}
  .itemInfo strong{overflow-wrap:anywhere}
 }
+.loot.relicArt{background-image:url(relics.webp)}
+.actor .charm{position:absolute;left:2%;top:9%;width:26%;filter:drop-shadow(0 0 5px #ffe696)}
+.armory button.relicLink{width:100%;margin-bottom:8px;color:#ffdfa0;border-color:#c39b54;background:linear-gradient(115deg,#492954,#222345)}
+.relicLink .loot{width:34px}
+.sample,.loot.prize{position:relative;display:block;width:94px;aspect-ratio:1;margin:6px auto}
+.loot.prize{width:58px}
+.bestiary .sample{width:min(17vw,104px);margin:0}
+@media(min-width:780px){.bestiary{grid-template-columns:repeat(6,1fr)}}

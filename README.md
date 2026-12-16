@@ -15,6 +15,10 @@ Serve the root with `python3 -m http.server 8000` and open [localhost:8000](http
 
 ## Scope
 
-This playable milestone includes 16 encounters, 12 equipment designs, two consumables, six spells, five passive classes, three pets, eleven bounties, weapon and armor upgrades, a level 100 cap and an endless challenge. The design document describes the larger target. Story campaigns, talent trees, cloud saves and the expanded catalog remain future work.
+This playable milestone includes 32 encounters including eight bosses, 12 equipment designs, 16 relics, two consumables, six spells, five passive classes, three pets, 18 bounties, weapon and armor upgrades, a level 100 cap and an endless challenge. The design document describes the larger target. Story campaigns, talent trees, cloud saves and the expanded catalog remain future work.
 
-GitHub and the public deployment are separate. Pushing a commit does not automatically publish it.
+[GitHub Pages](https://fjolset.github.io/Runevale/) and the ChatGPT Sites mirror have separate deployments and local saves.
+
+## Relic hunting
+
+After a permanent purchase, choose Journal → Blueprints and select an eligible foe. Hunt with Battle favors that enemy in the town encounter pool while keeping recent opponents out of rotation. Each of these 16 foes has a 35% blueprint chance per victory, guaranteed on the third win. Visit Blacksmith → Relics to spend gold on a discovered design. One relic can be equipped at a time. Run `node tests/armory.cjs` to check shop and inventory behavior.

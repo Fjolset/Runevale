@@ -1,22 +1,22 @@
 'use strict';
 const itemKeys = [
  'blade','wand','fang','sun','crown','oak','aegis','vest','steel','ember','storm','dusk','tonic','elixir','dust','forge',
- 'spark','ice','mend','shock','comet','siphon','finch','moss','lynx','warrior','mage','ranger','necro','paladin','book','pack'
+ 'spark','ice','mend','shock','comet','siphon','finch','moss','lynx','warrior','mage','ranger','necro','paladin','book','pack',...relics
 ];
 function itemArt(key,css=''){
  const index=itemKeys.indexOf(key), pos=index%16;
  if(index<0)return '';
- return `<i class="loot ${index>=16?'extra':''} ${css}" aria-hidden="true" style="background-position:${pos%4*100/3}% ${Math.floor(pos/4)*100/3}%"></i>`;
+ return `<i class="loot ${index>=32?'relicArt':index>=16?'extra':''} ${css}" aria-hidden="true" style="background-position:${pos%4*100/3}% ${Math.floor(pos/4)*100/3}%"></i>`;
 }
-const slotNames={hand:'Weapon',body:'Armor',guard:'Shield',pet:'Pet',class:'Class',spell:'Spell',bag:'Potion'};
+const slotNames={hand:'Weapon',body:'Armor',guard:'Shield',pet:'Pet',class:'Class',spell:'Spell',bag:'Potion',relic:'Relic'};
 const statNames={hit:'Power',armor:'Armor',block:'Block',hp:'HP',mp:'MP',focus:'Focus',crit:'Crit'};
-const categories=[['hand','body','guard'],['spell'],['bag'],['class','pet']];
+const categories=[['hand','body','guard'],['spell'],['bag'],['class','pet'],[],['relic']];
 const isWorn=k=>!!k&&s.gear[wares[k][1]]===k;
 const rankLabel=k=>s.rank[k]?' +'+s.rank[k]:'';
 let market,selection,filterKey;
 function openArmory(page,key=null){
  if(s.run)return;
- market=page;filterKey='all';selection=key;box.scrollTop=0;
+ market=page;filterKey='all';selection=key||(page===5?relics.find(k=>s.plans[k]&&!s.owned.includes(k)):null);box.scrollTop=0;
  drawArmory();
 }
 function catalog(){
@@ -27,7 +27,7 @@ function catalog(){
   return categories[market].includes(slot)
  });
  return list.filter(k=>filterKey==='all'||filterKey===wares[k][1]||
-   filterKey==='gear'&&categories[0].includes(wares[k][1])||
+   filterKey==='gear'&&[...categories[0],'relic'].includes(wares[k][1])||
    filterKey==='other'&&['pet','class','bag'].includes(wares[k][1])||
    filterKey==='budget'&&!s.owned.includes(k)&&s.gold>=wares[k][2])
 }
@@ -39,7 +39,7 @@ function tabs(){
 }
 function tile(k){
  const [name,slot,price]=wares[k],active=isWorn(k);
- const badge=active?'Equipped':s.owned.includes(k)?slot==='spell'?'Learned':'Owned':market===-1?'× '+s.bag[k]:price+'g';
+ const badge=slot==='relic'&&!s.plans[k]?'Find plan':active?'Equipped':s.owned.includes(k)?slot==='spell'?'Learned':'Owned':market===-1?'× '+s.bag[k]:price+'g';
  return `<button class="tile" data-key="${k}" aria-label="${name} ${badge}" aria-pressed="${k===selection}" onclick="selectItem('${k}')">
  ${itemArt(k)}<span>${name}${rankLabel(k)}</span><b class="${active?'on':''}">${badge}</b></button>`
 }
@@ -75,6 +75,10 @@ function detail(k){
  const [name,slot,cost,desc,mp,power]=wares[k],owned=s.owned.includes(k),worn=isWorn(k);
  const current=s.gear[slot],level={class:5,pet:10}[slot]||1;
  let label='',disabled=false,extra='',note=desc;
+ if(slot==='relic'&&!s.plans[k]){
+  const id=16+relics.indexOf(k);
+  return `<div class="itemInfo">${itemArt(k)}<div><small>${monsters[id][0]} · ${s.kills[id]||0}/3 wins</small><strong>${name} · ${cost}g</strong><p>${desc}</p></div><button class="primary accept" onclick="huntInfo(${id})">Find blueprint</button></div>`
+ }
  if(slot==='spell')note=mp+' MP · '+desc+' · '+power+' base';
  if(market===4){
   const n=(s.rank[k]||0)+1;
@@ -113,17 +117,17 @@ function applyItem(k){
  tone(550);save();draw();drawArmory(note+' · '+nameOf(k)+rankLabel(k));
 }
 function loadout(){
- return ['hand','body','guard'].map(slot=>{
+ return ['hand','body','guard','relic'].map(slot=>{
   const k=s.gear[slot];
-  const fn=k?"openArmory(-1,'"+k+"')":"openArmory(0);filterKey='"+slot+"';drawArmory()";
+  const fn=k?"openArmory(-1,'"+k+"')":slot==="relic"?"openArmory(5)":"openArmory(0);filterKey='"+slot+"';drawArmory()";
   return `<button title="${k?nameOf(k):'Shop '+slotNames[slot]}" onclick="${fn}">${k?itemArt(k):'<span>+</span>'}<small>${slotNames[slot]}</small></button>`
  }).join('')
 }
 function drawArmory(message=''){
  const all=catalog(),heroPage=market===-1;
  if(!all.includes(selection))selection=heroPage?all.find(isWorn)||null:all[0]||null;
- const preview=selection&&!isWorn(selection)&&categories[0].includes(wares[selection][1]);
- const a=stats(s),top=heroPage?'Inventory':market===4?'The Forge':shops[market];
+ const preview=selection&&!isWorn(selection)&&[...categories[0],'relic'].includes(wares[selection][1]);
+ const a=stats(s),top=heroPage?'Inventory':market===4?'The Forge':market===5?'Relics':shops[market];
  const oldScroll=box.open?box.scrollTop:0;
  const slots=all.map(tile).join('')+(heroPage?'<div class="vacant"></div>'.repeat(Math.max(0,8-all.length)):'');
  box.classList.add('armory');
@@ -136,7 +140,7 @@ function drawArmory(message=''){
    <div class="readout">${Object.entries(statNames).map(([key,title])=>`<span>${title} <b>${+a[key].toFixed(1)}${key==='crit'?'%':''}</b></span>`).join('')}<span>Wins <b>${s.wins}</b></span></div>
   </div>
   <div class="inspect" aria-live="polite">${detail(selection)}</div>
-  <div class="shelf">${tabs()}<div class="tiles">${slots}</div></div>
+  <div class="shelf">${market===0?'<button class="relicLink" onclick="openArmory(5)">'+itemArt('eye')+'Relics · '+Object.keys(s.plans).length+'/16 blueprints</button>':''}${tabs()}<div class="tiles">${slots}</div></div>
  </div>
  <div class="foot">
  ${heroPage?`<button onclick="attributes()">Attributes${points(s)?' +'+points(s):''}</button><button onclick="rename()">Rename</button>${legacy?'<a href="legacy.html">Classic</a>':''}`:'<button onclick="hero()">Inventory</button>'}
