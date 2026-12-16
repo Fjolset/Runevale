@@ -8,7 +8,7 @@ for(const k in wares)assert(itemArt(k),'Missing icon '+k);
 openArmory(0);
 assert.equal(catalog().length,24);
 assert.equal(new Set(catalog().map(k=>itemArt(k))).size,24);
-assert.equal(differences('blade').includes('+4 Power'),true);
+assert.equal(differences('blade').includes('6 → 8–12 damage'),true);
 assert.equal(stats(s).hit,6);
 assert.deepEqual(s.gear,{});
 selection='blade';applyItem('blade');assert.equal(s.gold,0);assert.equal(s.owned.length,0);
@@ -16,12 +16,12 @@ s.gold=8;applyItem('blade');assert.equal(s.gold,0);assert.equal(stats(s).hit,10)
 openArmory(-1);assert(!detail(null).includes('Empty inventory'));
 selection='blade';applyItem('blade');assert.equal(stats(s).hit,6);assert(catalog().includes('blade'));
 selection='blade';applyItem('blade');assert.equal(stats(s).hit,10);
-openArmory(4,'blade');s.gold=8;s.dust=3;applyItem('blade');assert.equal(stats(s).hit,12);assert.equal(s.dust+s.gold,0);
+openArmory(4,'blade');s.gold=12;s.dust=3;applyItem('blade');assert.equal(stats(s).hit,12);assert.equal(s.dust+s.gold,0);
 openArmory(1,'spark');s.gold=8;applyItem('spark');assert.equal(stats(s).mp,12);
 openArmory(2,'tonic');s.gold=8;applyItem('tonic');applyItem('tonic');assert.equal(s.bag.tonic,2);
 openArmory(0);filterKey='budget';assert.deepEqual(catalog(),[]);
 openArmory(5,"claw");assert.equal(catalog().length,16);assert.equal(new Set(catalog().map(k=>itemArt(k))).size,16);
-assert(detail("claw").includes("Ruby Snapper"));s.gold=20;applyItem("claw");assert.equal(s.gold,20);
+assert(detail("claw").includes("Ruby Snapper"));s.gold=wares.claw[2];applyItem("claw");assert.equal(s.gold,wares.claw[2]);
 s.plans.claw=true;applyItem("claw");assert.equal(s.gear.relic,"claw");assert.equal(s.gold,0);
 openArmory(-1,"claw");filterKey="gear";assert(catalog().includes("claw"));applyItem("claw");assert(!s.gear.relic);
 `,context);
@@ -40,19 +40,20 @@ const app=vm.createContext({assert,
 });
 const scripts=['engine.js','armory.js','game.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n');
 vm.runInContext(scripts+`
-hero();assert(box.innerHTML.includes('openAttributes()'));openAttributes();assert(box.innerHTML.includes('2 LEFT'));
+hero();assert(box.innerHTML.includes("openLoom()"));assert.equal(points(s),12);assert(s.refunded);assert(!s.stats);assert(editStars(s,"0b"));assert.equal(points(s),9);
 openTraining();assert(box.innerHTML.includes('Conduit'));assert.equal(s.gear.class,'mage');
 s.casts.spark=19;openArmory(1,'spark');assert(box.innerHTML.includes('Spellcraft'));
 spellSchool('spark');assert(box.innerHTML.includes('Study rank II'));takeLesson('spark',1);assert.equal(s.gold,275);
 assert(box.innerHTML.includes('1 more casts required'));s.pin=16;s.pity=7;go();
 choices('spell');assert(box.innerHTML.includes('Spark II'));action(s,'spark');action(s,'spark');
+for(let turn=0;s.run&&turn<10;turn++)action(s,s.run.m>=4?"spark":"hit");
 assert(s.result.won);result();assert(box.innerHTML.includes('Visit Arcanist'));visitLesson();
 assert(box.innerHTML.includes('Kindling'));takeLesson('spark',3);
 assert.equal(spellInfo(s,'spark').title,'Spark III · Kindling');openArmory(1,'spark');
 assert(box.innerHTML.includes('Rank III'));assert.equal(s.marks.mage,1);
 `,app);
 assert.equal(JSON.parse(stored).paths.spark,3);
-console.log('PASS: existing guest migration, attributes, training, spell menu, lessons and save')
+console.log('PASS: existing guest migration, passives, training, spell menu, lessons and save')
 vm.runInContext(`
 openSets();storeSet(0);assert.equal(s.sets[0].class,'mage');
 s.gear={};storeSet(1);wearSet(0);assert.equal(s.gear.class,'mage');

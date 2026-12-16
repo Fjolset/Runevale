@@ -2,7 +2,7 @@
 
 [Play in your browser](https://runedal-magnus-rpg.flowyglint128.chatgpt.site/) · [Design document](docs/Runevale-GDD.md) · [Development](AGENTS.md)
 
-Start with Punch and Brace. Choose Battle in town. Spend your first eight gold on a blade, vest or Spark. Buy gear and magic to widen the encounter pool. Use Hero to equip items and assign points, Journal to pin enemies, and Quests to collect bounties or enter the Tower.
+Start with Punch and Rally. Choose Battle in town. Spend your first eight gold on a blade, vest or Spark. Buy gear and magic to widen the encounter pool. Use Hero to equip items and assign points, Journal to pin enemies, and Quests to collect bounties or enter the Tower.
 
 ## Development
 
@@ -33,12 +33,23 @@ Choose Guild at level 5. All five licenses retain their existing 60g price in th
 
 Purchase each first spell at the Arcanist, select its card and open Spellcraft. Spend 25g after five successful casts for rank II and 75g after 20 casts to specialize. Each spell offers two mutually exclusive rank III paths. Switching costs 15g. Cast tracking begins with this update.
 
-Hero → Loadouts holds four snapshots of your weapon, armor, shield, relic, class and pet. Equipping a snapshot in town uses the current item upgrades and talents. It never restores spent consumables or changes your attributes or spell paths.
+Hero → Loadouts holds four snapshots of your weapon, armor, shield, relic, class and pet. Equipping a snapshot in town uses the current item upgrades and talents. It never restores spent consumables or changes your passives or spell paths.
 
 ## Bell Trials
 
-After 25 wins and a permanent purchase, select Quests → Bell Trials to increase the difficulty of town battles. Embers stacks enemy damage until you Brace. Glass also halves armor and ignores block. Silence additionally seals healing and revival. Earn double, triple or quadruple battle gold, bonus XP and dust. Return to Normal at any time in town. Prepared story duels and Tower floors keep their own rules.
+After 25 wins and a permanent purchase, select Quests → Bell Trials to increase the difficulty of town battles. Embers stacks enemy damage until you Rally. Glass also halves armor. Silence additionally seals healing and revival. Earn 25%, 50% or 75% extra battle gold rounded down, bonus XP and dust. Return to Normal at any time in town. Prepared story duels and Tower floors keep their own rules.
 
 ## New hunts
 
 Journal → New hunts shows 16 additional opponents. They join the random Battle pool between 2 and 90 wins after a permanent purchase. Each opponent unlocks a specific design at 35% per victory, guaranteed on the third win. The Blacksmith sells eight new weapons and four shields. The Guild sells four new pets from level 10. Previously claimed bounty IDs are unchanged. The earlier 32-foe reward remains available as Veteran hunter.
+
+
+## Star Loom
+
+Open Hero → Skill Tree in town. Tap any star to preview the cheapest connected route. Learn the whole route at once or select individual stars. A gold line shows a learned connection. Blue lines show the proposed route. Tap the branch name to inspect its keystone, or use the center button to return to the start. Refunds and full resets are free. Class training remains separate.
+
+After a level up, spend three points across Steel, Fortune, Wilds, Storm, Moon and Dawn. Older heroes receive the full level budget when they first load. This leaves gold, equipment, lessons and quest progress intact.
+
+Weapon cards show the base damage range. Hero and Attack include your flat bonuses. A normal strike rolls once before special effects and critical hits. Rally spends a turn to restore 3 MP with magic and boost the following turn's strike or damaging spell by 50%. You take the announced damage. Shields grant two HP per point of vigor.
+
+The first victory pays 8g. After a permanent purchase, regular wins pay 4–12g and bosses pay twice the regular rate. Kingsbane costs 1,800g and Skycleaver costs 2,250g plus its blueprint.

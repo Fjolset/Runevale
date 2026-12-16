@@ -9,7 +9,7 @@ function itemArt(key,css=''){
  return `<i class="loot ${index>=48?'trophyArt':index>=32?'relicArt':index>=16?'extra':''} ${css}" aria-hidden="true" style="background-position:${pos%4*100/3}% ${Math.floor(pos/4)*100/3}%"></i>`;
 }
 const slotNames={hand:'Weapon',body:'Armor',guard:'Shield',pet:'Pet',class:'Class',spell:'Spell',bag:'Potion',relic:'Relic'};
-const statNames={hit:'Power',armor:'Armor',block:'Block',hp:'HP',mp:'MP',focus:'Focus',crit:'Crit'};
+const statNames={hit:'Power',armor:'Armor',vigor:'Vigor',hp:'HP',mp:'MP',focus:'Focus',crit:'Crit'};
 const categories=[['hand','body','guard'],['spell'],['bag'],['class','pet'],[],['relic']];
 const isWorn=k=>!!k&&s.gear[wares[k][1]]===k;
 const rankLabel=k=>s.rank[k]?' +'+s.rank[k]:'';
@@ -63,8 +63,9 @@ function previewState(k){
  return {...s,gear,rank,owned}
 }
 function differences(k){
- const before=stats(s),after=stats(previewState(k));
+ const before=stats(s),next=previewState(k),after=stats(next);
  return Object.entries(statNames).map(([key,title])=>{
+  if(key==='hit'&&rangeText(s,before)!==rangeText(next,after))return '<span>'+rangeText(s,before)+' → '+rangeText(next,after)+' damage</span>';
   const diff=+(after[key]-before[key]).toFixed(1);
   return diff?`<span class="${diff>0?'gain':'loss'}">${diff>0?'+':''}${diff}${key==='crit'?'%':''} ${title}</span>`:''
  }).join(' ')
@@ -90,8 +91,8 @@ function detail(k){
  }
  if(market===4){
   const n=(s.rank[k]||0)+1;
-  disabled=n>5||s.gold<n*8||s.dust<n*3;
-  label=n>5?'Max rank':`Upgrade · ${n*8}g + ${n*3} dust`;
+  disabled=n>5||s.gold<forgeCost(n)||s.dust<n*3;
+  label=n>5?'Max rank':`Upgrade · ${forgeCost(n)}g + ${n*3} dust`;
   extra=n>5?'Fully tempered':'Permanent upgrade';
  }else if(owned){
   if(slot==='spell'){label='Learned';disabled=true}
@@ -111,8 +112,8 @@ function applyItem(k){
  let note='';
  if(market===4){
   const n=(s.rank[k]||0)+1;
-  if(n>5||s.gold<8*n||s.dust<3*n)return;
-  s.gold-=8*n;s.dust-=3*n;s.rank[k]=n;note='Upgraded';
+  if(n>5||s.gold<forgeCost(n)||s.dust<3*n)return;
+  s.gold-=forgeCost(n);s.dust-=3*n;s.rank[k]=n;note='Upgraded';
  }else if(s.owned.includes(k)){
   const slot=wares[k][1];if(slot==='spell')return;
   if(isWorn(k)){delete s.gear[slot];note='Unequipped';selection=null}
@@ -141,12 +142,12 @@ function drawArmory(message=''){
  box.classList.add('armory');
  box.innerHTML=`
  <div class="cap">${itemArt(heroPage?'pack':market===1?'book':market===2?'tonic':market===3?'warrior':'forge')}<h2>${top}</h2><b>${icon(1)} ${s.gold}</b><b title="Forge dust">${itemArt('dust')} ${s.dust}</b><button aria-label="Close" onclick="closeBox()">×</button></div>
- ${heroPage?`<div class="quickTools"><button onclick="openAttributes()">Attributes${points(s)?' +'+points(s):''}</button><button onclick="openSets()">Loadouts</button>${trainingLink()}</div>`:''}
+ ${heroPage?`<div class="quickTools"><button onclick="openLoom()">Skill Tree${points(s)?' +'+points(s):''}</button><button onclick="openSets()">Loadouts</button>${trainingLink()}</div>`:''}
  <div class="hall">
   <div class="doll">
    <div class="portrait">${avatar(preview?previewState(selection).gear:s.gear)}<span>${preview?'Preview':safe(s.name)+' · Lv '+s.level}</span></div>
    <div class="slots">${loadout()}</div>
-   <div class="readout">${Object.entries(statNames).map(([key,title])=>`<span>${title} <b>${+a[key].toFixed(1)}${key==='crit'?'%':''}</b></span>`).join('')}<span>Wins <b>${s.wins}</b></span></div>
+   <div class="readout">${Object.entries(statNames).map(([key,title])=>`<span>${title} <b>${key==='hit'?rangeText(s,a):+a[key].toFixed(1)}${key==='crit'?'%':''}</b></span>`).join('')}<span>Wins <b>${s.wins}</b></span></div>
   </div>
   <div class="inspect" aria-live="polite">${detail(selection)}</div>
   <div class="shelf">${market===3?trainingLink():''}${market===0?'<button class="relicLink" onclick="openArmory(5)">'+itemArt('eye')+'Relics · '+relics.filter(k=>s.plans[k]).length+'/16 blueprints</button>':''}${tabs()}<div class="tiles">${slots}</div></div>
@@ -211,7 +212,7 @@ function learnTechnique(){
  save();draw();tone(660);openTraining(s.gear.class,'Technique learned. Use it once per duel.')
 }
 function confirmRetrain(){
- pop('Reset '+nameOf(s.gear.class)+' talents?','Return spent talent points for free. Keep all marks, attributes and purchased techniques.',
+ pop('Reset '+nameOf(s.gear.class)+' talents?','Return spent talent points for free. Keep all marks, passives and purchased techniques.',
  button('Return points','if(resetTree(s)){save();draw();openTraining()}',8)+button('Cancel','openTraining()'))
 }
 function spellSchool(k){
@@ -243,7 +244,7 @@ function setPreview(n){
  const set=s.sets[n],a=stats({...s,gear:set});
  const icons=setSlots.map(slot=>set[slot]?itemArt(set[slot]):'<i aria-hidden="true">·</i>').join('');
  const names=setSlots.filter(slot=>set[slot]).map(slot=>nameOf(set[slot])+rankLabel(set[slot])).join(' · ');
- return `<div class="setIcons">${icons}</div><p>${names||'Empty hands'}</p><small>${a.hp} HP · ${a.mp} MP · ${a.hit} Power · ${a.focus} Focus · ${a.armor} Armor</small>`
+ return `<div class="setIcons">${icons}</div><p>${names||'Empty hands'}</p><small>${a.hp} HP · ${a.mp} MP · ${rangeText({...s,gear:set},a)} damage · ${a.focus} Focus · ${a.armor} Armor</small>`
 }
 function openSets(note=''){
  if(!s.home||s.run)return;
@@ -255,7 +256,7 @@ function openSets(note=''){
  }).join('');
  pop('Loadouts','','');box.classList.add('armory');
  box.innerHTML=`<div class="cap">${itemArt('pack')}<h2>Loadouts</h2><button aria-label="Close" onclick="closeBox()">×</button></div>
- <p>Save gear, class and pet together. Each class keeps its current talents. Attributes and spell paths stay unchanged.</p>
+ <p>Save gear, class and pet together. Each class keeps its current talents. Skill Tree and spell paths stay unchanged.</p>
  <div role="status">${note}</div><div class="sets">${cards}</div><div class="foot"><button onclick="hero()">Inventory</button><button onclick="closeBox()">Town</button></div>`
 }
 function storeSet(n,confirmed=false){

@@ -1,5 +1,5 @@
 # Runevale
-Game Design Document • v1.0 • 16 December 2026
+Game Design Document • v1.1 • 16 December 2026
 
 An English-language, turn-based browser RPG. Start with empty hands. Earn every spell. Return to the same town for a thousand different adventures.
 
@@ -11,7 +11,7 @@ One square. One Battle button. A hero who can remember buying their first sword.
 ### The player contract
 The town square is home at level 1 and at level 100. Press Battle once and face an opponent. Never choose a zone, clear a map, select a biome or pay an entry fee for a normal battle. Every enemy can eventually appear through this button. Particular story fights and optional challenges can also be requested in town.
 
-Begin as an untrained traveller. Own nothing. No coins, weapon, armor, consumables, recipes, class, skills, spells, pet, companion or hidden starter bonus. The plain clothing on the character is part of the body artwork. Punch and Brace are universal physical actions. Neither occupies a skill slot.
+Begin as an untrained traveller. Own nothing. No coins, weapon, armor, consumables, recipes, class, skills, spells, pet, companion or hidden starter bonus. The plain clothing on the character is part of the body artwork. Punch and Rally are universal physical actions. Neither occupies a skill slot.
 
 ### What keeps a player coming back
 A single encounter should produce a decision. Can I risk one more punch? Should I save for a spell or buy a hood? A long session should change a build. A long career should change what the player knows about monsters and how many different heroes they can build from one collection.
@@ -35,17 +35,17 @@ Choose name, face, hair, skin tone and clothing color. All are free and have no 
 
 | Starting field | Exact value |
 |---|---|
-| Progress | Level 1, 0 XP, 0 mastery, 0 stat points, untrained |
-| Resources | 40 / 40 HP, 0 / 0 MP, 0 gold, 0 materials |
+| Progress | Level 1, 0 XP, 0 mastery, 0 skill points, untrained |
+| Resources | 52 / 52 HP, 0 / 0 MP, 0 gold, 0 materials |
 | Loadout | All slots null, inventory and spellbook empty |
 | Knowledge | No learned actions, recipes, allies or faction ranks |
-| Commands | Punch and Brace only. Retreat is a menu action. |
+| Commands | Punch and Rally only. Retreat is a menu action. |
 
 ### An opening that cannot strand the player
-Until the first purchase that gives a permanent combat option, draw only from the novice deck. Its easiest members always pay 8 gold. Only coins, XP and journal entries drop during this phase. Shops still allow browsing. Spending on potions cannot remove access to novice battles. A player can keep saving with bare hands.
+Until the first purchase that gives a permanent combat option, draw only from the novice deck. The first win pays 8 gold. Further wins before a permanent purchase pay 2 gold. Only coins, XP and journal entries drop during this phase. Shops still allow browsing. Spending on potions cannot remove access to novice battles. A player can keep saving with bare hands.
 
 ### First shopping decisions
-After one win, offer a small hint beside the shops. Never open a purchase screen automatically. With 8 gold, buy a Bent Practice Blade, a Patchwork Vest or the Spark lesson. Saving for a 16-gold Oak Buckler is also viable. A player who loses is fully healed and keeps all previous earnings. No debt, repair cost, pity equipment or consolation spell.
+After one win, offer a small hint beside the shops. Never open a purchase screen automatically. With 8 gold, buy a Bent Practice Blade, a Patchwork Vest or the Spark lesson. Saving for a 26-gold Oak Buckler is also viable. A player who loses is fully healed and keeps all previous earnings. No debt, repair cost, pity equipment or consolation spell.
 
 ### If the player keeps fighting
 Wins 2–3 reveal the noticeboard and the first monster tell in the journal. Win 5 introduces the trainer. Win 10 introduces targeted research. These are service unlocks only. Nothing is auto-equipped, auto-taught or placed in the bag. Show the next purchase goal after each return, with a permanent Hide hint control.
@@ -109,17 +109,17 @@ Show health, available mana, the enemy's intended move, a damage range and any c
 |---|---|---|
 | Punch | Always when unarmed | 6 physical damage at level 1 |
 | Attack | Equipped weapon | Weapon damage plus scaling |
-| Brace | Always | Reduce this enemy action by 75%, restore 3 MP if unlocked |
+| Rally | Always | Gain +50% direct attack or spell damage next turn and restore 3 MP with magic |
 | Technique | Buy and equip first | Physical utility, cooldown or condition |
 | Magic | Buy and equip a spell | Spend MP, cast once, observe cooldown |
 | Item | Own a usable item | Spend one item and one turn |
 | Bond | Contract equipped | Command ally instead of taking a personal action |
 
 ### Rules that remove ambiguity
-One action per turn. Swapping the entire build requires town. A purchased Quickdraw technique can swap a preset weapon pair during a turn. A cooldown of two means unavailable on the next two player turns. The first possible action after a turn-one cast is turn four. Brace never stacks. Show predicted post-Brace damage on the button.
+One action per turn. Swapping the entire build requires town. A purchased Quickdraw technique can swap a preset weapon pair during a turn. A cooldown of two means unavailable on the next two player turns. The first possible action after a turn-one cast is turn four. Rally never stacks. The enemy still attacks for the displayed amount.
 
 ### The first duel, played out
-A Bell Rat has 18 HP. It nips for 4, winds up a 16-damage leap and then recovers. The hero starts at 40 HP. Turn one, Punch leaves the rat at 12 and the hero at 36. Turn two, Brace reduces 16 to 4, leaving 32. Turn three, Punch leaves the rat at 6 during recovery. Turn four, Punch ends the fight. The hero receives 8g and 10 XP, then returns to town at full health.
+A Bell Rat has 30 HP. At level one the hero has 52 HP. A 6 damage Punch each turn ends the duel in five turns. The rat deals 2, 9, 0 and 2 damage before the final punch, leaving the hero with 39 HP and the first 8g reward.
 
 ### Failure and accessibility
 No timing windows. Disable accidental double input during resolution. An option skips effects without changing results. Retreat requires confirmation. No reward for defeat, no lost equipment and no damage carried into the next fight.
@@ -132,17 +132,17 @@ An attack has one or more typed components. For the first release use physical, 
 
 | Step | Proposed rule |
 |---|---|
-| Base | Punch = 6 + floor((level − 1) / 4). Add 0.6 × Might for melee. |
+| Base | Punch = 6 + floor((level − 1) / 4). Weapons roll uniformly between their inclusive limits before conditional effects and critical hits. |
 | Spell | Base spell power + 0.8 × Focus. Apply listed skill coefficient. |
 | Bonuses | Multiply by 1 + sum of increased damage bonuses. |
 | Critical | Default chance 0%. Cap 65%. Default multiplier 1.5, cap 2.5. |
-| Dodge | Cap 30%. Clearly marked sure hits ignore dodge. No novice dodge. |
+| Dodge | No player dodge or block. |
 | Physical | Multiply by K / (K + armor), where K = 40 + 4 × defender level. |
 | Elemental | Multiply by 1 − resistance. Clamp resistance from −40% to 75%. |
-| Guard | Multiply by 0.25 if Braced. Then absorb shields and subtract HP. |
+| Guard | Each point of shield vigor adds 2 max HP. Damaging enemy moves always deal at least 1 HP. |
 
 ### Worked checks
-A 12-power Spark against 25% fire resistance deals 9 damage. A 20-power physical strike against 44 armor at level 1 deals 10. Brace reduces that to 2.5, rounded half up to 3. No ordinary resistance creates immunity. Never apply armor and elemental mitigation twice to one component.
+A 12-power Spark against 25% fire resistance deals 9 damage. A 20-power physical strike against 44 armor at level 1 deals 10. Rally leaves the incoming damage unchanged. No ordinary resistance creates immunity. Never apply armor and elemental mitigation twice to one component.
 
 ### Status effects
 Burn deals 3 fire damage per stack for three end steps, up to three stacks. Chill lowers the next outgoing hit by 20%. Shock makes the next direct hit against the target deal 25% more. Bleed deals physical damage for two turns. Ward absorbs damage before HP. Poison stacks up to five. Refreshing a stack renews its duration. Status damage cannot crit or trigger further on-hit effects.
@@ -179,13 +179,13 @@ Use these encounter briefs as a reference for enemy writers and combat tests.
 
 | Enemy | Telegraph and behavior | Response or discovery |
 |---|---|---|
-| Bell Rat | Ears flatten before a leap | Brace, then strike during recovery |
-| Wax Slime | Swells after two consecutive hits | Pause with Brace to cool the wax |
+| Bell Rat | Ears flatten before a leap | Rally, then strike during recovery |
+| Wax Slime | Swells after two consecutive hits | Pause with Rally to cool the wax |
 | Tin Recruit | Raises a dented shield every third turn | Wait or strike through weak armor |
-| Thimble Imp | Copies the previous basic action | Teach it to Brace before a safe turn |
+| Thimble Imp | Copies the previous basic action | Teach it to Rally before a safe turn |
 | Coin Mimic | Shows a false coin, then snaps shut | Defend when its hinge shines |
 | Thornback | Reflects the next melee hit | Wait for spines to fold or cast |
-| Stitch Witch | Ties two turns together with thread | Brace to snap the thread |
+| Stitch Witch | Ties two turns together with thread | Rally to snap the thread |
 | Lantern Wraith | Hides a flame behind its rib cage | Draw its flame out by defending |
 | Brass Hound | Builds heat with each bite | Survive the third bite for a vent window |
 | Hollow Duelist | Parries repeated attacks | Alternate actions to deny counters |
@@ -193,11 +193,11 @@ Use these encounter briefs as a reference for enemy writers and combat tests.
 | Ink Dragon | Blots out a chosen spell for two turns | Use a basic action or second spell |
 
 ### The three founding legends
-Grove Drake alternates rake and breath. At half HP its scales deflect repeated elements. A basic attack loosens scales. A perfect Brace against breath opens one turn of vulnerability. Its signature material is a Verdant Scale.
+Grove Drake alternates rake and breath. At half HP its scales deflect repeated elements. A basic attack loosens scales. A perfect Rally against breath opens one turn of vulnerability. Its signature material is a Verdant Scale.
 
-Frostfang signals a lunge on every second turn. Below 40% HP a mirrored wolf appears. The real wolf is the one whose pawprints deepen. Show the clue in text too. A successful Brace dispels the mirror. Reward a Moonfang.
+Frostfang signals a lunge on every second turn. Below 40% HP a mirrored wolf appears. The real wolf is the one whose pawprints deepen. Show the clue in text too. A successful Rally dispels the mirror. Reward a Moonfang.
 
-The Ash King stores heat whenever he takes direct damage. At three heat he announces Crownfall. Brace cracks the crown. After two cracks he loses his armor. Reward a Crown Cinder. His story victory restores the town bell.
+The Ash King stores heat whenever he takes direct damage. At three heat he announces Crownfall. Rally cracks the crown. After two cracks he loses his armor. Reward a Crown Cinder. His story victory restores the town bell.
 
 ### Testing the opening pool
 Bell Rat, Wax Slime, Tin Recruit and Thimble Imp are the initial four. Cap HP at 24, a normal hit at 5 and a telegraphed heavy at 16. Test every starting pattern with no shop purchases. Even a player who never buys anything can continue to earn gold.
@@ -210,7 +210,7 @@ For current level L from 1 to 99, the next level costs 10 × (3 + L) XP. A stand
 
 | Milestone | Cumulative standard wins | New opportunity |
 |---|---|---|
-| Level 2 | 4 | Allocate the first three stat points |
+| Level 2 | 4 | Allocate the first three skill points |
 | Level 5 | 22 | Buy a class license |
 | Level 10 | 72 | Join a faction, purchase a pet bond |
 | Level 20 | 247 | Accept a multi-fight contract |
@@ -220,10 +220,10 @@ For current level L from 1 to 99, the next level costs 10 × (3 + L) XP. A stand
 | Level 100 | 5,247 | Pursue Uber contracts and legacy ranks |
 
 ### Stats and identity
-Each level after the first grants three unspent points and 4 base HP. Might strengthens melee. Finesse adds 0.2 percentage points of critical chance per point. Focus strengthens spells and adds one max MP per two points after the first lesson. Vitality adds 3 HP per point. No stat starts above zero. Equipment bonuses are shown separately.
+Each level after the first grants 6 base HP and 3 skill points. The Star Loom has 144 purchasable stars costing 378 points in total. The level cap grants 297. Steel, Fortune, Wilds, Storm, Moon and Dawn each have two forks, links to adjacent branches and a keystone with a tradeoff. A new hero starts at the center with no bonuses. Older heroes recover their full level budget when loading the new tree.
 
 ### Respect experimentation
-Free stat resets until level 20. After that, a reset costs the minimum gold from two current-level wins. Preview future stats and spell costs before confirming. Save gear, trees and stats as named presets. Changing a purchased class is free in town. Hero level and inventory are shared.
+In town, preview the cheapest connected route and its full cost. Allocate it atomically. Reject overspending, purchases in combat and refunds that disconnect a branch. Individual refunds and full resets are free. Equipment presets keep the current passives, class talents and spell specializations.
 
 ### Long-term pacing check
 At 60–90 seconds per victory, 5,247 victories imply roughly 87–131 combat hours before bonuses, defeats and shopping. Measure the actual median. Never inflate encounter HP merely to reach an hours target. Keep mastery goals available before level 100.
@@ -264,7 +264,7 @@ The shelves can be browsed with zero gold. Spark costs 8g, requires no license o
 | Mend | 24g | 6 MP, CD 2 | Restore 14 HP plus 0.5 × Focus |
 | Static Brand | 32g | 5 MP | 8 storm damage and Shock |
 | Cinder Ring | 60g | 8 MP, CD 2 | Consume Burn stacks for burst damage |
-| Root Ward | 60g | 7 MP, CD 2 | Gain a shield that rewards successful Brace |
+| Root Ward | 60g | 7 MP, CD 2 | Gain a shield that rewards successful Rally |
 | Hollow Star | 95g | 10 MP, CD 3 | Shadow damage, stronger against marked targets |
 | Daybreak | 120g | 9 MP, CD 3 | Radiant damage and one cleanse |
 
@@ -310,7 +310,7 @@ Search by effect, family, source, element, slot and keyword. Filter affordable, 
 A monster gives you a reason to visit a shop. The player chooses what to buy.
 
 ### Rewards after the first purchase
-A standard victory gives 8 + floor(level / 2) gold, XP and one family material. Elites pay twice the base gold and bosses pay four times. Each win also rolls one supply cache with a 35% chance. A cache holds a blueprint, catalyst or merchant order, never ready-to-use equipment or a learned spell. Blueprints permanently reveal shop stock. Every functional item requires a purchase or paid commission in town.
+After a permanent purchase, regular wins pay 4 + min(8, floor(level / 6)) gold. Bosses pay double. Tower adds one gold for every four floors, capped at eight. Trials multiply gold by 1.25, 1.5 or 1.75, rounded down. Blueprint enemies have a 35% chance to teach their design, guaranteed on the third win. Every functional item requires a purchase or paid commission in town.
 
 | Cache tier | Conditional odds | Properties on commissioned equipment |
 |---|---|---|
@@ -334,12 +334,12 @@ A Rare can outperform a poorly matched Mythic. Never require a Mythic for the ma
 The smith remembers every design you discover. Gold is the final step in making it yours.
 
 ### A sample progression
-A first blade costs 8g and deals 10 base damage. A vest costs 8g and adds 11 armor. A 16g buckler grants a 3-point Ward on a successful Brace. A player with only Spark can instead buy a Willow Wand for 16g to gain 4 Focus. All four purchases retain value in the opening fights.
+A first blade costs 8g and deals 8–12 damage. A vest costs 8g and adds 11 armor. A 26g buckler grants 3 vigor for 6 HP. Willow Wand costs 28g and grants 4 Focus. Kingsbane costs 1,800g and rolls 27–41 before bonuses. Skycleaver requires its blueprint and 2,250g.
 
 | Service | Price model | Protection |
 |---|---|---|
 | Commission | Base payout × tier factor plus materials | Exact output preview |
-| Upgrade | Base payout × new rank, ranks 1–5 | Guaranteed +4% base value per rank |
+| Upgrade | 12 / 36 / 90 / 180 / 360g plus three dust per target rank | +2 power or +6 armor per rank |
 | Enchant | 3 payouts and one rune | Replace one enchantment with confirmation |
 | Reforge | 2 payouts and family dust | Reroll one property, keep old or new |
 | Salvage | Free | Return dust, never gold or a complete recipe |
@@ -348,7 +348,7 @@ A first blade costs 8g and deals 10 base damage. A vest costs 8g and adds 11 arm
 Use the design's required level to compute the commission payout. Tier factors are 1, 2, 4, 8, 15 and 30. Starter prices override the formula. Already revealed prices stay fixed as the hero levels. Selling returns at most 25% of actual gold paid. Research marks, licenses and learned spells cannot be sold.
 
 ### Example commission
-Moonfang Mantle is a level 20 Epic cape. Learn the design from Frostfang or earn it through research. The level 20 payout is 18g. Pay 144g, three Moonfangs and twelve threads. Its first successful Brace grants Chill to the attacker once per fight. The item preview highlights this trigger and shows the cape on the hero.
+Moonfang Mantle is a level 20 Epic cape. Learn the design from Frostfang or earn it through research. The level 20 base payout is 7g. Pay 144g, three Moonfangs and twelve threads. Its first successful Rally grants Chill to the attacker once per fight. The item preview highlights this trigger and shows the cape on the hero.
 
 ### Storage and safety
 Materials stack without a cap. Start with 60 empty equipment spaces and free archive storage for one copy per discovered design. Unclaimed rewards wait in a permanent inbox. Never discard automatically. Selling, salvaging or replacing an equipped or favorited item requires explicit confirmation. Block any transaction that would create negative balances. Store each transaction once.
@@ -358,21 +358,21 @@ These example builds define play patterns for the first item expansion.
 
 | Set | Two pieces | Four pieces | Opportunity cost |
 |---|---|---|---|
-| Dawnsteel | Brace grants 3 Ward | Counter after absorbing a heavy attack | Counter consumes all Ward |
+| Dawnsteel | Rally grants 3 Ward | Counter after absorbing a heavy attack | Counter consumes all Ward |
 | Emberguard | First fire hit applies Burn | A third Burn triggers a burst | Bursting removes the stacks |
 | Stormweave | +6 max MP | Alternating schools refunds 2 MP | No refund on repeats |
 | Moonstalker | Mark lasts an extra turn | Marked criticals grant a free pet reaction | Once per encounter |
 | Mourning Choir | +1 soul capacity | Summons inherit one status from target | Summon duration reduced by one |
 
 ### Three chase items
-The Bell Without a Tongue is a Legendary amulet. Every third Brace silences the next enemy spell, but Brace stops restoring mana. It rewards a physical defense build. A boss converts silence into stagger.
+The Bell Without a Tongue is a Legendary amulet. Every third Rally silences the next enemy spell, but Rally stops restoring mana. It rewards a physical defense build. A boss converts silence into stagger.
 
 The Borrowed Dawn is a Mythic greatsword. Once per duel, a lethal hit leaves the hero on 1 HP and grants one immediate attack. Healing is then blocked until the encounter ends. If both sides fall, normal tie rules apply.
 
 The Ledger of Rain is a Rare tome with two guaranteed property groups, mana recovery and elemental setup. It makes a credible alternative to a Legendary when playing a spell rotation.
 
 ### Build walkthrough
-A player combines Stormweave, Spark, Needle Ice and a purchased Static Brand. On turn one Spark applies fire damage. On turn two Needle Ice restores 2 MP through the set and reduces the next enemy hit. On turn three the player can Brace against a heavy move or cast Static Brand to amplify the next attack. The right answer depends on the visible enemy intent.
+A player combines Stormweave, Spark, Needle Ice and a purchased Static Brand. On turn one Spark applies fire damage. On turn two Needle Ice restores 2 MP through the set and reduces the next enemy hit. On turn three the player can Rally against a heavy move or cast Static Brand to amplify the next attack. The right answer depends on the visible enemy intent.
 
 ### Rules for equipment authors
 Set thresholds count distinct equipped IDs only. Never count cosmetics, duplicate rings or archived gear. Snapshot bonuses at action start. Use a single shared trigger budget for a follow-up chain. Explain suppressed triggers in the combat log. Include a plain-language comparison of gains and losses before changing a loadout.
@@ -395,7 +395,7 @@ The fountain runs backward each dawn. The smith remembers forging a bell with no
 Accept, pin, progress, resolve and claim in town. Track three quests at once. One affects encounter weighting. A story boss becomes guaranteed on the next Battle after explicit acceptance. Losing preserves the offer. Declining a story fight never blocks ordinary encounters. Chapter rewards consist of gold, reputation, lore and the right to buy new designs.
 
 ### Hidden encounters
-A fountain inscription reads “Three silences before the bell.” Brace against three announced heavy attacks in one duel, then speak to the bell keeper. The next accepted Battle reveals the Silent Bailiff. Record discovered clues and provide an optional hint after five attempts. A secret may unlock a room illustration or conversation, never a new farming area.
+A fountain inscription reads “Three silences before the bell.” Rally against three announced heavy attacks in one duel, then speak to the bell keeper. The next accepted Battle reveals the Silent Bailiff. Record discovered clues and provide an optional hint after five attempts. A secret may unlock a room illustration or conversation, never a new farming area.
 
 ### Long-term writing plan
 Target 12 chronicles of 8 chapters, 240 hand-written side quests and 60 secrets. Repeatable contracts are separate. A weekly contract board keeps unfinished goals indefinitely. Dialogue can be replayed and skipped. Story decisions can change prices, portraits and dialogue, with a reconciliation quest for permanently missed recipes.
@@ -409,7 +409,7 @@ The Lodge sells bonds after level 10. A bond is a permanent purchase. Start with
 | Ally | Purchase requirement | Tactical identity |
 |---|---|---|
 | Coal Finch | 80g and level 10 | First Burn lasts one extra turn |
-| Mossback | 80g and level 10 | First Brace grants 4 Ward |
+| Mossback | 80g and level 10 | First Rally grants 4 Ward |
 | Copper Lynx | 120g and five marked kills | Reacts once to a marked critical hit |
 | Lysa, bell keeper | 160g and Lost Chime | Command cleanses one curse and adds Ward |
 | Orin, apprentice | 180g and a forged Rare | Command exposes armor for two turns |
@@ -439,7 +439,7 @@ Select a contract at the Noticeboard. Confirm the price, rules, number of fights
 | Custom trial | Player selects up to three compatible modifiers | Explicit reward multiplier up to 2× |
 
 ### Procedural dungeons as sequences
-A dungeon is a sequence of opponents with no rooms to travel between. Seed the lineup, remove impossible pairings and show the next two intents between fights. Carry HP and MP forward. Restore 25% of max HP after each win. Pick a temporary rule such as stronger Brace or an extra potion charge. Run effects expire at exit and never teach a spell.
+A dungeon is a sequence of opponents with no rooms to travel between. Seed the lineup, remove impossible pairings and show the next two intents between fights. Carry HP and MP forward. Restore 25% of max HP after each win. Pick a temporary rule such as stronger Rally or an extra potion charge. Run effects expire at exit and never teach a spell.
 
 ### The hundredth floor
 Every ten floors add a new mechanical constraint before raising stats. Cap ordinary HP scaling after floor 100. Rotate curated combinations, with a maximum of three active rules. An endless score measures how far a particular build survives. Do not lock core content behind a high floor.
@@ -457,7 +457,7 @@ Render the environment once. Draw hero and opponent as independent actors with c
 Every visible item declares an asset ID, anchor, hand policy, palette, masks and supported poses. Equip changes appearance immediately in the shop preview, Hero screen and battle. Small jewelry and belts get a visible portrait detail or aura option. Unarmed Punch removes all weapon layers. Unequipping armor restores the plain base body. A missing sprite falls back to a neutral silhouette with a logged warning.
 
 ### Animation and audio
-Author idle, approach, punch, armed strike, cast, brace, hit, stagger, victory and defeat poses. A typical action uses 150 ms anticipation, 90 ms impact and 220 ms recovery. Contact frames trigger sound and floating numbers. Skipping animation must never skip damage. Sound layers include a town bell, forge hammer, leaves, distinct spell tones and short victory music. Separate sliders for music and effects. Start sound only after user interaction.
+Author idle, approach, punch, armed strike, cast, rally, hit, stagger, victory and defeat poses. A typical action uses 150 ms anticipation, 90 ms impact and 220 ms recovery. Contact frames trigger sound and floating numbers. Skipping animation must never skip damage. Sound layers include a town bell, forge hammer, leaves, distinct spell tones and short victory music. Separate sliders for music and effects. Start sound only after user interaction.
 
 ### Touch and accessibility
 Design for a 360 × 740 portrait viewport and a 16:9 desktop. Place combat commands below the scene. Keep enemy intent visible when opening a spell list. Use targets of at least 44 CSS pixels. Support keyboard navigation, visible focus, screen-reader announcements, reduced motion and effects-off mode. Rarity and state need text or shape as well as color.
@@ -516,7 +516,7 @@ A new developer should be able to tell when the first milestone is done.
 
 ### Required automated scenarios
 1. Create a hero with storage cleared. Assert zero currencies and MP, no inventory, no learned spells, empty equipment, plain appearance and exactly two combat commands.
-2. Run each novice script with Punch and Brace. Verify at least one winning sequence per script and exactly 8g on a level-one victory. Reopen the result three times. No duplicate gold.
+2. Run each novice script with Punch and Rally. Verify at least one winning sequence per script and exactly 8g on the first victory. Reopen the result three times. No duplicate gold.
 3. Buy Spark with 8g. Confirm zero gold, exactly one known spell and 12 max MP. Equip, cast, reload and verify its cost and remaining MP. Reject a duplicate purchase. Repeat with a blade and verify that Magic stays hidden.
 4. Sample 100,000 seeded draws with an eligible pool. Check repeat exclusion, empty-bucket fallback, pinned and unseen guarantees, and incompatible modifiers. Test fixed odds separately with guarantees disabled.
 5. Equip and remove each visible slot against three enemies. Confirm appearance updates, hand conflicts, save reload and unchanged backgrounds. Simulate missing art, blocked storage and slow image loads.

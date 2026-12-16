@@ -19,7 +19,14 @@ function pop(title,body,buttons,tag='Runevale'){box.classList.remove('armory');b
 let s=fresh(),ctx,busy=false,legacy=false,local=true;
 try{
  const old=JSON.parse(localStorage.getItem('runevale2'));
- if(old?.stats&&old?.gear)s={...s,...old,plans:old.plans||{}};
+ if(old?.gear&&(old.stats||old.stars)){
+  s={...s,...old,stars:old.stars||[],plans:old.plans||{}};
+  if(!old.stars){
+   s.refunded=s.level>1;delete s.stats;
+   const a=stats(s);
+   for(const r of [s.run,s.result?.initial])if(r){r.h=Math.min(r.h,a.hp);r.m=Math.min(r.m,a.mp)}
+  }
+ }
  legacy=!!localStorage.getItem('runevale1');
 }catch{local=false}
 const nameOf=k=>wares[k]?.[0]||'None';
@@ -52,17 +59,17 @@ function draw(){
   $('turn').textContent='Town square';
   $('msg').textContent=safe(s.name)+'  ·  Lv '+s.level+'  ·  '+(s.level===100?'MAX':s.xp+' / '+need(s)+' XP')+'  ·  '+s.wins+' wins';
   $('actions').innerHTML=button('Blacksmith','shop(0)',6,'Gear & forge')+button('Arcanist','shop(1)',5,'Learn spells')+button('Tavern','shop(2)',7,'Supplies')+button('Guild','shop(3)',0,available(s)?'Talents +'+available(s):'Classes & pets')+button('Journal','journal()',3,Object.keys(s.kills).length+' / '+monsters.length+' foes')+button('Quests','quests()',8,s.trial?'Trial · '+trialNames[s.trial]:'Bounties & Tower');
-  if(local)$('status').textContent=s.pledged?'Story duel ready · '+monsters[storyFoes[s.chapter]][0]:s.seal?'Chapter complete! Open The Three Seals.':!s.owned.length?tips[+!!s.wins]:s.pin!==null?'Hunting '+monsters[s.pin][0]:points(s)?points(s)+' stat points available. Open Hero to assign them.':'';
+  if(local)$('status').textContent=s.pledged?'Story duel ready · '+monsters[storyFoes[s.chapter]][0]:s.seal?'Chapter complete! Open The Three Seals.':!s.owned.length?tips[+!!s.wins]:s.pin!==null?'Hunting '+monsters[s.pin][0]:points(s)?points(s)+' skill points · Hero → Skill Tree':'';
   if(s.result&&!s.home)result();
   return
  }
  const id=r.id,m=monsters[id],move=intent(s);
- if(local)$('status').textContent=r.story?sealHint(r):(r.trial?trialNames[r.trial]+' · +'+r.embers*4+' heat damage. Brace to cool.'+(r.trial===3?' No healing. ':' '):'')+(m[4]||'');
+ if(local)$('status').textContent=(r.braced&&!starEffects(s).key4?'Rallied! ':'')+(r.story?sealHint(r):(r.trial?trialNames[r.trial]+' · +'+r.embers*4+' heat damage. Rally to cool.'+(r.trial===3?' No healing. ':' '):'')+(m[4]||''));
  $('hud').innerHTML='<div class="panel"><div class="name">'+safe(s.name)+'<small>LV '+s.level+'</small></div>'+bar(r.h,a.hp,'HP')+(a.mp?bar(r.m,a.mp,'MP'):'')+'</div><div id="place">'+(r.tower?'Floor '+r.tower:'Turn '+r.turn)+'</div><div class="panel" style="align-self:start"><div class="name">'+m[0]+'<small>'+(r.mark?'MARKED':r.trial?trialNames[r.trial].toUpperCase():r.echo?'ECHO':r.story?'SEAL':legends.includes(id)?'BOSS':'')+'</small></div>'+bar(r.e,r.max,'HP')+'</div>';
  scene.innerHTML=avatar()+'<div class="monster" style="width:'+(legends.includes(id)?32:id<4?23:28)+'%">'+portraitOf(id)+'</div><div id="intent" class="'+(move.heavy?'hot':'')+'">'+(move.heavy?'⚠ Heavy • ':'Next • ')+move.name+' · '+move.hit+' dmg'+(id===4&&r.turn%3===2?' + thorns':'')+'</div>';
  $('turn').textContent=(r.tower?'F'+r.tower+' · ':'')+'Turn '+r.turn;
  $('msg').textContent=r.note;
- $('actions').innerHTML=button(s.gear.hand?'Attack':'Punch',"play('hit')",s.gear.hand?4:null,a.hit+' damage',busy,true)+button('Brace',"play('brace')",6,'Take '+intent(s,true).hit+(a.mp?' · +'+(3+bonus(s,'channel'))+' MP':' damage'),busy)+(a.mp?button('Magic',"choices('spell')",5,r.m+' MP',busy):'')+(s.lessons[s.gear.class]?button(schools[s.gear.class][0][0],"play('signature')",0,r.used?'Used':'Once per duel',busy||r.used):'')+(Object.values(s.bag).some(Boolean)?button('Items',"choices('bag')",7,'Use one',busy):'')+button('Town','retreat()',8,'Retreat',busy);
+ $('actions').innerHTML=button(s.gear.hand?'Attack':'Punch',"play('hit')",s.gear.hand?4:null,rangeText(s,a)+' damage',busy,true)+button('Rally',"play('brace')",6,rallyText(a),busy)+(a.mp?button('Magic',"choices('spell')",5,r.m+' MP',busy):'')+(s.lessons[s.gear.class]?button(schools[s.gear.class][0][0],"play('signature')",0,r.used?'Used':'Once per duel',busy||r.used):'')+(Object.values(s.bag).some(Boolean)?button('Items',"choices('bag')",7,'Use one',busy):'')+button('Town','retreat()',8,'Retreat',busy);
 }
 function go(mode){if(busy)return;begin(s,mode);tone(215);refresh()}
 function retreat(){pop('Leave the duel?','Forfeit this encounter without rewards. Used potions stay spent.',button('Retreat','s.run=null;s.home=true;refresh()',8)+button('Keep fighting','closeBox()',4))}
@@ -71,6 +78,7 @@ function choices(type){
  pop(type==='spell'?'Spellbook':'Satchel','Choose one action.',Object.keys(wares).filter(k=>wares[k][1]===type&&(type==='bag'?s.bag[k]:s.owned.includes(k))).map(k=>{
  const [n,t,,desc]=wares[k],fn="play('"+k+"')";
  if(r.trial===3&&(k==='mend'||k==='tonic'))return button(n,fn,iconMap[t],'Healing is sealed',true);
+ if(type==="bag"&&starEffects(s).key2)return button(n,fn,iconMap[t],"Blood Price disables potions",true);
  if(type==='bag')return button(n,fn,iconMap[t],s.bag[k]+' left · '+(r.trial===3?'Restore 8 MP':desc));
  const {cost,power,title,text}=spellInfo(s,k),wait=k==='mend'&&r.cd;
  const base=Math.round(power+(k==='mend'?.5:.8)*stats(s).focus);
@@ -93,7 +101,7 @@ async function play(k){
 function result(){
  const t=s.result,key=plansByFoe[t.id];
  const reward=t.plan?itemArt(key,'prize')+'Blueprint discovered · '+nameOf(key):t.won&&key&&!s.plans[key]?'<br>'+nameOf(key)+' blueprint · '+s.kills[t.id]+'/3 wins':'';
- pop((t.trial?trialNames[t.trial]+' · ':'')+(t.won?'Victory!':'Defeated'),monsters[t.id][0]+(t.won?' defeated.<br>+'+t.gold+' gold · +'+t.xp+' XP'+(t.dust?' · +'+t.dust+' dust':'')+(t.levels?'<br>Level up! Assign points in Hero.':'')+(!s.owned.length?'<br>Spend 8 gold on a blade, vest or Spark.':''):' won this duel. Rest and try again.')+(t.study?'<br>'+nameOf(t.study)+' · New lesson available at the Arcanist':'')+(t.marks?'<br>+'+t.marks+' '+nameOf(s.gear.class)+' mastery'+(t.talent?' · Talent point earned!':''):'')+reward,
+ pop((t.trial?trialNames[t.trial]+' · ':'')+(t.won?'Victory!':'Defeated'),monsters[t.id][0]+(t.won?' defeated.<br>+'+t.gold+' gold · +'+t.xp+' XP'+(t.dust?' · +'+t.dust+' dust':'')+(t.levels?'<br>Level up! +3 skill points · Hero → Skill Tree':'')+(!s.owned.length?'<br>Spend 8 gold on a blade, vest or Spark.':''):' won this duel. Rest and try again.')+(t.study?'<br>'+nameOf(t.study)+' · New lesson available at the Arcanist':'')+(t.marks?'<br>+'+t.marks+' '+nameOf(s.gear.class)+' mastery'+(t.talent?' · Talent point earned!':''):'')+reward,
  (t.trial?button('Bell Trials','town();trialMenu()',0,'Change difficulty'):'')+
  (t.study?button('Visit Arcanist','visitLesson()',5):'')+
  (t.seal?button('Continue story','town();chronicle()',3,'Claim chapter reward'):'')+
@@ -108,11 +116,10 @@ const shops=['Blacksmith','Arcanist','Tavern','Guild Hall'];
 function shop(i){openArmory(i)}
 function hero(){openArmory(-1)}
 function rename(){pop('Your name','Choose up to 13 characters.','<input id="nick" aria-label="Name" maxlength="13" value="'+safe(s.name)+'">'+button('Save','s.name=safe(document.getElementById(&quot;nick&quot;).value);refresh();hero()')+back())}
-function openAttributes(){
- pop('Attributes','Gain three points per level. Reset free before level 20.',
- ['Might','Finesse','Focus','Vitality'].map((n,i)=>button(n+' · '+s.stats[i],'s.stats['+i+']++;save();draw();openAttributes()',0,['+0.6 power','+0.2% critical chance','+0.8 magic power and mana every other point','+3 HP'][i],!points(s))).join('')+button('Reset · '+resetCost()+'g','s.gold-=resetCost();s.stats.fill(0);save();draw();openAttributes()',null,'',s.gold<resetCost()||!s.stats.some(Boolean))+button('Back to hero','hero()',3)+back(),points(s)+' left')
+function rallyText(a){
+ const e=starEffects(s);
+ return e.key4?(a.mp?'Fill MP':'Moonwell · no magic'):('+'+(50+(e.rally||0))+'% next turn'+(a.mp?' · +'+(3+bonus(s,'channel')+(e.channel||0))+' MP':''))
 }
-const resetCost=()=>s.level<20?0:2*(8+Math.floor(s.level/2));
 function portraitOf(id){
  const row=Math.floor(id%16/4),y=id>=32?[0,32.2,62.6,95.3][row]:id>=16?row*100/3:[0,32.6,65.8,100][row];
  return `<span class="sprite" style="${id>=32?'background-image:url(hunters.webp);clip-path:inset(1% 1.4% '+[1,3.8,3,0][row]+'% 1.4%);':id>=16?'background-image:url(wild.webp);':''}background-position:${id%4*100/3}% ${y}%"></span>`
@@ -153,9 +160,9 @@ const chapters=[
  ['Echoes · The Ember','The Ash King','A king may give up his crown. A memory cannot. Break its hold once more, and choose the light under which Runevale will remember us.','The last ember drifts up into the sky. Green and gold spill over the roofs. Now the bell answers only when someone chooses to ring it.']
 ];
 function sealHint(r){
- if(r.id===8)return (r.open?'Double damage now! ':'')+'Survive two breaths · '+Math.min(2,r.breaths||0)+'/2. Brace on breath to double your next hit.';
- if(r.id===9)return r.dispelled?'Mirror shattered. Finish the duel.':r.mirror?'Mirror active! Brace now to reveal the real wolf.':'A mirror appears at 40% HP. Brace to dispel it.';
- return r.cracks===2?'Crown broken. Deal full damage.':'Heat '+(r.heat||0)+'/3 · Cracks '+(r.cracks||0)+'/2. Hit three times, then Brace on Crownfall.'
+ if(r.id===8)return (r.open?'Double damage now! ':'')+'Survive two breaths · '+Math.min(2,r.breaths||0)+'/2. Rally on breath to double your next hit.';
+ if(r.id===9)return r.dispelled?'Mirror shattered. Finish the duel.':r.mirror?'Mirror active! Rally now to reveal the real wolf.':'A mirror appears at 40% HP. Rally to dispel it.';
+ return r.cracks===2?'Crown broken. Deal full damage.':'Heat '+(r.heat||0)+'/3 · Cracks '+(r.cracks||0)+'/2. Hit three times, then Rally on Crownfall.'
 }
 function chronicle(page=s.chapter){
  if(!s.home||s.run)return;
@@ -195,7 +202,7 @@ function trialMenu(){
  const unlocked=s.wins>=25&&s.owned.length;
  const cards=trialNames.map((name,n)=>{
   const rule=n?trialRules.slice(1,n+1).join(' '):trialRules[0];
-  const pay=n?`×${1+n} gold · +${10*n} XP · +${2*n} dust`:'Regular rewards';
+  const pay=n?`×${1+.25*n} gold · +${10*n} XP · +${2*n} dust`:'Regular rewards';
   return `<article>${itemArt(['book','phoenix','frost','skull'][n],'prize')}<strong>${name}${n?' · '+s.trials[n]+' wins':''}</strong>
   <p>${rule}</p><small>${n?'+'+65*n+'% HP and '+40*n+' flat HP · +'+4*n+' attack<br>':''}${pay}</small>
   <div><button class="${s.trial===n?'':'primary'}" ${s.trial===n||n&&!unlocked?'disabled':''} onclick="chooseTrial(${n})">${s.trial===n?'Active':n&&!unlocked?'Locked':n?'Activate '+name:'Restore normal'}</button></div></article>`
@@ -228,10 +235,92 @@ function tasks(){return [
  ...trialNames.slice(1).map((name,i)=>[name+' champion',s.trials[i+1],10,100*(i+1)]),
  ...legends.slice(8,12).map((id,i)=>['Defeat '+monsters[id][0],s.kills[id]||0,1,225+25*i]),
  ['Trophy cabinet',Object.keys(trophies).filter(k=>s.owned.includes(k)).length,8,325],
- ['Full bestiary',Object.keys(s.kills).length,48,750]]}
+ ['Full bestiary',Object.keys(s.kills).length,48,750]].map(([n,a,b,g])=>[n,a,b,Math.ceil(g*.3)])}
 function quests(){
  pop('Noticeboard','Each bounty pays once. Ring the bell with Battle to find your targets.',
  button('The Three Seals','chronicle()',3,s.chapter+' / 7 chapters')+button('Bell Trials','trialMenu()',0,s.wins<25?'Opens at 25 wins':'Difficulty · '+trialNames[s.trial])+button('Endless Tower',"go('tower')",8,s.wins<10?'Unlock at 10 wins':!s.owned.length?'Buy gear or magic first':'Enter floor '+(s.floor+1),s.wins<10||!s.owned.length)+tasks().map(([n,a,b,g],i)=>button(n,'claim('+i+')',1,s.claims.includes(i)?'Claimed':Math.min(a,b)+' / '+b+' · '+(a>=b?'Claim ':'')+g+'g',s.claims.includes(i)||a<b)).join('')+back(),'Runevale')
 }
 function claim(i){const [,a,b,g]=tasks()[i];if(a<b||s.claims.includes(i))return;s.claims.push(i);s.gold+=g;save();draw();tone(600);quests()}
 save();draw();
+
+// Keep the viewport mounted while changing selections so touch scrolling stays put.
+let loomZoom=1,selectedStar='root';
+function openLoom(){
+ if(s.run||!s.home)return;
+ box.classList.add('armory');box.scrollTop=0;
+ const branches=paths.map(([name,color],b)=>`<button style="color:${color}" onclick="jumpStar('${b}key')">${name}</button>`).join('');
+ const lines=links.map(([a,b])=>`<path d="M${stars[a].x} ${stars[a].y}L${stars[b].x} ${stars[b].y}"/>`).join('');
+ const nodes=Object.values(stars).map(({id,x,y,branch,key,cost,title,info})=>{
+  const sprite=paths.find(p=>p[3]===key)?.[2]||paths[branch][2];
+  return `<button id="orb-${id}" style="left:${x}px;top:${y}px;--tint:${paths[branch][1]}" class="orb t${cost}" aria-label="${title} · ${info}" title="${title} · ${info}" onclick="selectStar('${id}')">${cost?itemArt(sprite):icon(0)}</button>`
+ }).join('');
+ box.innerHTML=`<div class="loom">
+ <div class="cap"><h2>Skill Tree</h2><b id="balance"></b><button onclick="closeBox()" aria-label="Close">×</button></div>
+ <div class="branches">${branches}</div>
+ <div class="sky"><div id="viewport"><div id="extent"><div id="cosmos">
+ <svg id="threads" width="1800" height="1800">${lines}</svg>${nodes}</div></div></div>
+ <div class="zoom"><button onclick="zoomLoom(.2)" aria-label="Zoom in">+</button><button onclick="jumpStar('root')" aria-label="Center tree">◎</button><button onclick="zoomLoom(-.2)" aria-label="Zoom out">−</button></div></div>
+ <div id="passive" aria-live="polite"></div>
+ <div class="loomFoot"><button onclick="hero()">‹ Hero</button><span id="buildStats"></span><button id="clearTree" onclick="resetLoom()">Reset</button></div></div>`;
+ const view=$('viewport');
+ let drag;
+ view.onpointerdown=e=>{
+  if(e.pointerType!=='mouse'||e.button)return;
+  drag=[e.clientX,e.clientY,view.scrollLeft,view.scrollTop]
+ };
+ view.onpointermove=e=>{
+  if(!drag||!e.buttons)return;
+  const dx=drag[0]-e.clientX,dy=drag[1]-e.clientY;
+  if(Math.hypot(dx,dy)>5){view.setPointerCapture(e.pointerId);view.scrollTo(drag[2]+dx,drag[3]+dy)}
+ };
+ view.onpointerup=view.onpointercancel=()=>drag=null;
+ loomZoom=1;zoomLoom(0);jumpStar('root')
+}
+function zoomLoom(delta){
+ const v=$('viewport'),x=(v.scrollLeft+v.clientWidth/2)/loomZoom,y=(v.scrollTop+v.clientHeight/2)/loomZoom;
+ loomZoom=Math.min(1.6,Math.max(.4,loomZoom+delta));
+ $('extent').style.width=$('extent').style.height=1800*loomZoom+'px';
+ $('cosmos').style.transform='scale('+loomZoom+')';
+ v.scrollTo(x*loomZoom-v.clientWidth/2,y*loomZoom-v.clientHeight/2)
+}
+function jumpStar(id){
+ selectStar(id);
+ const v=$('viewport'),n=stars[id];
+ v.scrollTo(n.x*loomZoom-v.clientWidth/2,n.y*loomZoom-v.clientHeight/2)
+}
+function selectStar(id){
+ selectedStar=id;
+ const n=stars[id],active=new Set(['root',...s.stars]),plan=route(s,id),cost=spent(plan),owned=active.has(id);
+ const removable=owned&&id!=='root'&&connected(s.stars.filter(k=>k!==id));
+ const label=owned?(removable?'Refund · '+n.cost:'Linked'):cost>points(s)?'Need '+(cost-points(s))+' more':(plan.length>1?'Learn path':'Learn')+' · '+cost;
+ $('balance').textContent=points(s)+' points';
+ $('clearTree').disabled=!s.stars.length;
+ const a=stats(s);
+ $('buildStats').textContent=a.hp+' HP · '+rangeText(s,a)+' DMG · '+a.armor+' Armor';
+ for(const k in stars){
+  const el=$('orb-'+k);
+  el.classList.toggle('lit',active.has(k));
+  el.classList.toggle('trail',plan.includes(k));
+  el.classList.toggle('ready',stars[k].near.some(j=>active.has(j))&&!active.has(k));
+  el.setAttribute('aria-pressed',String(k===id))
+ }
+ const lines=$('threads').children;
+ links.forEach(([a,b],i)=>{
+  const gold=active.has(a)&&active.has(b),preview=plan.includes(a)&&plan.includes(b)||plan[0]===a&&active.has(b)||plan[0]===b&&active.has(a);
+  lines[i].setAttribute('stroke',gold?'#ffd373':preview?'#7fe4ff':'#495675')
+ });
+ const root=id==='root',head=root?'Star Loom':paths[n.branch][0]+(n.cost===6?' · Keystone':'')+' · '+n.title;
+ const hint=root?(s.refunded?'Your attribute points are back. ':'')+'Drag to explore. Tap a star to preview its path. +3 points per level.':n.info;
+ const detail=root?'':owned?(removable?'Learned':'Refund dependent stars first'):plan.length+' star'+(plan.length===1?'':'s')+' · '+cost+' pts';
+ $('passive').innerHTML=`<div><strong style="color:${root?'#ffda88':paths[n.branch][1]}">${head}</strong><div>${hint}</div><small>${detail}</small></div>${root?'':`<button onclick="applyStar()" class="primary" ${(owned?!removable:cost>points(s))?'disabled':''}>${label}</button>`}`
+}
+function applyStar(){
+ if(editStars(s,selectedStar)){
+  s.refunded=false;save();draw();tone(650);selectStar(selectedStar)
+ }
+}
+function resetLoom(){
+ if(confirm('Refund all '+spent(s.stars)+' points for free?')&&editStars(s,'reset')){
+  save();draw();jumpStar('root')
+ }
+}

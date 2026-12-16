@@ -68,9 +68,9 @@ console.log('PASS: class mastery, prerequisites, spending limit, techniques, res
 const {pledge,finishChapter}=require('../engine.js');
 const story=fresh(33);
 assert(!finishChapter(story));story.wins=3;assert(finishChapter(story));assert(!finishChapter(story));
-story.level=12;story.gold=1000;story.wins=55;assert(!pledge(story));
+story.level=12;story.gold=10000;story.wins=55;assert(!pledge(story));
 for(const key of ['crown','dusk','aegis'])assert(buy(story,key));
-story.stats=[12,0,0,21];
+assert(require("../engine.js").editStars(story,"2j1"));
 for(const id of [8,9,10,8,9,10]){
  assert(pledge(story));assert(pledge(story));assert(!story.pledged);assert(pledge(story));
  begin(story);assert.equal(story.run.id,id);assert(!pledge(story));
@@ -112,7 +112,7 @@ for(const key of Object.keys(spellPaths)){
   const expected={spark:[17,17],ice:[14,32],shock:[14,14],mend:[0,0],siphon:[28,28],comet:[66,42]};
   assert.equal(out.dmg,expected[key][path-2],key);
   if(key==='spark'){assert.equal(r.m,path===2?10:8);assert.equal(!!r.mark,path===3)}
-  if(key==='ice')assert.equal(out.incoming,path===2?22:35);
+  if(key==='ice')assert.equal(out.incoming,path===2?13:20);
   if(key==='shock'){assert.equal(r.m,path===2?11:7);assert.equal(action(h,'hit').dmg,path===2?9:12)}
   if(key==='mend'){assert.equal(r.cd,path===2?1:2);assert.equal(r.braced,path===3)}
   if(key==='comet')assert.equal(out.heal,path===2?0:12);
@@ -122,15 +122,15 @@ for(const key of Object.keys(spellPaths)){
 console.log('PASS: all twelve spell specializations during combat')
 const {setTrial}=require('../engine.js');
 for(let tier=1;tier<=3;tier++){
- const h=fresh(96);assert(!setTrial(h,tier));h.wins=55;h.gold=1000;buy(h,'crown');
+ const h=fresh(96);assert(!setTrial(h,tier));h.wins=55;h.gold=2000;buy(h,'crown');
  h.pin=31;h.pity=7;assert(setTrial(h,tier));begin(h);
  const r=h.run;assert.equal(r.trial,tier);assert(!setTrial(h,0));
  r.h=16;action(h,'hit');assert.equal(r.h,tier>=3?16:19);assert.equal(r.embers,1);
  const first=intent(h).hit;r.h=1;action(h,'brace');assert.equal(r.embers,0);
- assert(first>=44);assert(h.result&&!h.result.won);
+ assert(first===Math.round((44+4+4*tier)*.58));assert(h.result&&!h.result.won);
  begin(h,'retry');assert.equal(h.run.embers,0);assert.equal(h.run.trial,tier);
  h.run.e=1;action(h,'hit');assert(h.result.won);assert.equal(h.trials[tier],1);
- assert.equal(h.result.gold,32*(tier+1));assert.equal(h.result.xp,30+10*tier);
+ assert.equal(h.result.gold,8+2*tier);assert.equal(h.result.xp,30+10*tier);
  h.home=true;h.chapter=1;pledge(h);begin(h);assert(!h.run.trial);assert(h.run.story);
  h.run=null;h.home=true;begin(h,'tower');assert(!h.run.trial);
  h.run=null;h.home=true;assert(setTrial(h,0));begin(h);assert(!h.run.trial);
@@ -155,9 +155,8 @@ function hunt(id,k,turn=1){
  buy(h,'spark');buy(h,k);h.pity=7;h.pin=id;begin(h);h.run.turn=turn;return h
 }
 let duelist=hunt(43,'clock',3);duelist.run.e-=35;action(duelist,'brace');
-const oldHP=duelist.run.e;action(duelist,'hit');assert.equal(duelist.run.e,oldHP-stats(duelist).hit);
-assert.equal(action(hunt(47,'astral',5),'hit').dmg,105);
-assert.equal(action(hunt(47,'astral',3),'hit').dmg,60);
+const oldHP=duelist.run.e;action(duelist,'hit');assert.equal(duelist.run.e,oldHP-Math.round(1.5*(stats(duelist).hit+12)));
+for(const [turn,multi,add] of [[5,3,0],[3,1,25]]){const h=hunt(47,"astral",turn),copy=structuredClone(h);assert.equal(action(h,"hit").dmg,multi*(require("../engine.js").strikeRoll(copy,stats(copy))+add))}
 assert.equal(action(hunt(45,'flare',2),'brace').dmg,39);
 assert.equal(action(hunt(34,'leaf',2),'brace').heal,3);
 assert.equal(action(hunt(46,'saber',2),'hit').dmg,0);
@@ -166,3 +165,48 @@ assert.equal(action(hunt(47,'fox'),'spark').dmg,24);
 const owl=hunt(47,'owl',2);action(owl,'spark');assert.equal(owl.run.m,11);
 assert.equal(stats(hunt(47,'turtle')).armor,12);
 console.log('PASS: new enemy counters, item effects and companions')
+
+const {stars,points,spent,route,editStars,strikeRange,strikeRoll}=require('../engine.js');
+const build=fresh(71);build.level=12;build.gold=8;buy(build,'blade');
+assert.deepEqual(strikeRange(build,10),[8,12]);
+const rolls=()=>Array.from({length:500},()=>strikeRoll(build,stats(build)));
+const seed=build.seed,series=rolls();build.seed=seed;assert.deepEqual(rolls(),series);
+assert.deepEqual([...new Set(series)].sort((a,b)=>a-b),[8,9,10,11,12]);
+assert.equal(Object.keys(stars).length,145);
+for(const id in stars)if(id!=='root'){
+ const path=route(build,id);assert.equal(path.at(-1),id);assert(editStars(build,id));
+ assert.equal(points(build),33-spent(path));
+ if(path.length>1)assert(!editStars(build,path[0]));
+ assert(editStars(build,id));assert(editStars(build,'reset'))
+}
+assert(editStars(build,'0key'));assert(!editStars(build,'3key'));
+begin(build);assert(!editStars(build,'reset'));assert(intent(build).hit>0);
+assert.deepEqual(intent(build),intent(build,true));
+const incoming=intent(build).hit;assert.equal(action(build,'brace').incoming,incoming);
+assert(wares.crown[2]>=1500);
+console.log('PASS: tree routes, refunds, replayable rolls, Rally and pricing')
+
+function keystone(branch){
+ const h=fresh(337);h.level=15;h.gold=100;h.wins=100;buy(h,'spark');buy(h,'tonic');
+ if(branch!==null)assert(editStars(h,branch+'key'));
+ h.pin=31;h.pity=7;begin(h);return h
+}
+const steel=keystone(0),plain=keystone(null);
+assert(stats(steel).hp<stats(plain).hp);
+assert(action(steel,'hit').dmg>action(plain,'hit').dmg);
+const dice=keystone(1);checkLuckyRolls(dice);
+function checkLuckyRolls(h){
+ h.run=null;h.home=true;assert(buy(h,'blade'));
+ const other=structuredClone(h);assert(editStars(other,'1key'));
+ const draws=Array.from({length:300},()=>strikeRoll(other,stats(other)));
+ const lucky=Array.from({length:150},()=>strikeRoll(h,stats(h)));
+ assert(lucky.every((x,i)=>x===Math.max(draws[2*i],draws[2*i+1])))
+}
+const wild=keystone(2);assert(!action(wild,'tonic'));assert.equal(action(wild,'hit').heal,4);
+const storm=keystone(3);assert.equal(spellInfo(storm,'spark').cost,6);
+assert(action(storm,'spark').dmg>action(keystone(null),'spark').dmg);
+const moon=keystone(4);moon.run.m=0;action(moon,'brace');assert.equal(moon.run.m,stats(moon).mp);
+assert.equal(action(moon,'hit').dmg,stats(moon).hit);
+const dawn=keystone(5);assert.equal(action(dawn,'hit').dmg,Math.round(stats(dawn).hit*1.75));
+dawn.run.turn=3;assert.equal(action(dawn,'hit').dmg,Math.round(stats(dawn).hit*.9));
+console.log('PASS: all six keystone effects')

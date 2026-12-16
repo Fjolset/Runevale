@@ -5,7 +5,7 @@ Read [docs/Runevale-GDD.md](docs/Runevale-GDD.md) before changing rules. Treat t
 ## Product invariants for the redesign
 
 - English interface, fully turn-based play, one town and a prominent Battle button. Never require map or zone selection.
-- A fresh hero owns nothing, including spells. Punch and Brace are intrinsic. First victory pays enough for a permanent purchase. Spells must be bought in town.
+- A fresh hero owns nothing, including spells. Punch and Rally are intrinsic. First victory pays enough for a permanent purchase. Spells must be bought in town.
 - Equipped items visibly change the hero. Award progress once per resolved action. Preserve guest play and old saves.
 - Counts in the roadmap are targets. Never inflate counts with stat rolls or recolors.
 
